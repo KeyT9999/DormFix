@@ -6,6 +6,12 @@
 ## Project
 **DormFix** – A web app for university dormitory students to submit and track room-maintenance requests (*Open* → *In Progress* → *Resolved*). Full spec: `docs/PRD.md`.
 
+## Team (4 members – Reviewer shared; roles rotate at Session 6)
+- Trần Kim Thắng (`DE180020`) – Tech lead
+- Võ Đình Hoàng (`DE190218`) – Product/Spec owner
+- Đặng Văn Công Danh (`DE180814`) – QA/Test lead
+- Phan Thanh Tài (`DE190491`) – Security & DevOps lead
+
 ## Tech stack
 - **Monorepo:** Single repo using npm workspaces (`client`, `server`)
 - **Frontend (`client/`):** React 19 + Vite + TypeScript + plain CSS (no UI library)
