@@ -14,10 +14,10 @@ A full-stack dormitory maintenance request tracker built for **Course 4 – The 
 
 ## Quick Start (Clone → Run)
 
-1. **Clone the repository and switch to the scaffold branch (until merged into `main`):**
+1. **Clone the repository and enter the project folder:**
    ```bash
-   git clone <your-repo-url>
-   cd dormfix-app
+   git clone https://github.com/KeyT9999/DormFix.git
+   cd DormFix
    ```
 
 2. **Create the local environment file from `.env.example`:**
