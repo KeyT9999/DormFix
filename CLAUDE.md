@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+> Coding agents read this file automatically at the start of every session.
+> Keep it **short (< 150 lines), concrete, and true**. Update it weekly as the project grows.
+
+## Project
+**DormFix** – A web app for university dormitory students to submit and track room-maintenance requests (*Open* → *In Progress* → *Resolved*). Full spec: `docs/PRD.md`.
+
+## Tech stack
+- **Monorepo:** Single repo using npm workspaces (`client`, `server`)
+- **Frontend (`client/`):** React 19 + Vite + TypeScript + plain CSS (no UI library)
+- **Backend (`server/`):** Node.js + Express + TypeScript + Zod validation
+- **Database:** Prisma ORM (v6) with SQLite locally (`server/prisma/schema.prisma`); PostgreSQL in Session 9
+- **Tests (M1):** Node built-in test runner (`node --test`) for API CRUD checks *(Vitest, Supertest, Playwright added in Session 4)*
+
+## Commands
+Run all commands from the repository root unless noted:
+```bash
+npm install                          # install dependencies for root, client, and server
+npm run db:migrate                   # run Prisma migrations & generate client in server/
+npm run dev                          # start server (http://localhost:3000) + client (http://localhost:5173)
+npm run build                        # type-check and build both server and client
+npm run lint                         # strict TypeScript check (tsc --noEmit) across all workspaces
+npm test                             # run automated REST CRUD smoke tests against server
+```
+
+First-time setup requires copying `.env.example` to `server/.env` before running `npm run db:migrate`.
+
+## Project structure
+- `server/src/routes/` – Express routers (one router per resource, parses/validates with Zod)
+- `server/src/services/` – Business logic & Prisma queries (no Express `req`/`res` objects here)
+- `server/src/schemas/` – Zod validation schemas shared by routes
+- `server/src/lib/` – Infrastructure helpers (`prisma.ts`)
+- `server/prisma/` – `schema.prisma` and SQLite migrations
+- `client/src/pages/` – Route/screen-level components (PascalCase)
+- `client/src/components/` – Reusable UI components (PascalCase)
+- `client/src/api/` – Typed `fetch` wrappers calling `/api/*` (kebab-case)
+- `client/src/types/` – Shared frontend TypeScript types (kebab-case)
+- `docs/` – `problem-statement.md`, `PRD.md`, and session reports
+
+## Conventions
+- TypeScript `strict: true` everywhere; no `any` unless justified in a comment.
+- Validate every `POST` and `PUT` request body with `zod` inside `server/src/routes/`.
+- Return all API errors as `{ "error": "<clear message>" }` with the proper HTTP status (`400`, `404`, `500`).
+- Name non-component files in `kebab-case`; React component files in `PascalCase`.
+- Keep routes thin: route handlers call `server/src/services/` and never import Prisma directly.
+- **Only implement what is asked.** List extra ideas or suggestions separately; do not add unrequested libraries.
+
+## Workflow rules for the agent
+- For any change touching more than one file: **propose a short plan first** and wait for approval.
+- Run `npm run lint`, `npm run build`, and `npm test` before reporting work as done.
+- Never commit directly to `main`; always work on a feature branch (`feat/...`, `fix/...`) and open a Pull Request.
+- Never run `git push --force`.
+- Never read, print, or commit `.env` files or real secrets.
+- If a requirement in `docs/PRD.md` is ambiguous, ask before guessing.
+
+## Security rules (expanded in Session 7)
+- Never commit `.env` or API keys; keep `.env.example` with placeholder values only.
+- Always use Prisma parameterized queries (no raw string-interpolated SQL).

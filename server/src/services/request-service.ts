@@ -1,0 +1,73 @@
+import { Prisma, type Request as MaintenanceRequest } from '@prisma/client';
+import { prisma } from '../lib/prisma.js';
+import type {
+  CreateRequestInput,
+  RequestStatus,
+  UpdateRequestInput,
+} from '../schemas/request-schema.js';
+
+function isRecordNotFoundError(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025'
+  );
+}
+
+export async function listRequests(
+  status?: RequestStatus,
+): Promise<MaintenanceRequest[]> {
+  return prisma.request.findMany({
+    where: status ? { status } : undefined,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+}
+
+export async function getRequestById(
+  id: number,
+): Promise<MaintenanceRequest | null> {
+  return prisma.request.findUnique({ where: { id } });
+}
+
+export async function createRequest(
+  input: CreateRequestInput,
+): Promise<MaintenanceRequest> {
+  return prisma.request.create({
+    data: {
+      title: input.title,
+      description: input.description,
+      room: input.room,
+      category: input.category,
+      priority: input.priority,
+      reporter: input.reporter,
+      status: 'open',
+    },
+  });
+}
+
+export async function updateRequest(
+  id: number,
+  input: UpdateRequestInput,
+): Promise<MaintenanceRequest | null> {
+  try {
+    return await prisma.request.update({
+      where: { id },
+      data: input,
+    });
+  } catch (err) {
+    if (isRecordNotFoundError(err)) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function deleteRequest(id: number): Promise<boolean> {
+  try {
+    await prisma.request.delete({ where: { id } });
+    return true;
+  } catch (err) {
+    if (isRecordNotFoundError(err)) {
+      return false;
+    }
+    throw err;
+  }
+}

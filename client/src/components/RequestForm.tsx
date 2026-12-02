@@ -1,0 +1,273 @@
+import { useEffect, useState, type SubmitEvent } from 'react';
+import {
+  CATEGORY_OPTIONS,
+  PRIORITY_OPTIONS,
+  STATUS_OPTIONS,
+  type CreateRequestPayload,
+  type MaintenanceRequest,
+  type RequestCategory,
+  type RequestPriority,
+  type RequestStatus,
+  type UpdateRequestPayload,
+} from '../types/request';
+
+interface RequestFormProps {
+  editingRequest: MaintenanceRequest | null;
+  submitting: boolean;
+  serverError: string | null;
+  onCreate: (payload: CreateRequestPayload) => Promise<boolean>;
+  onUpdate: (id: number, payload: UpdateRequestPayload) => Promise<boolean>;
+  onCancelEdit: () => void;
+}
+
+export function RequestForm({
+  editingRequest,
+  submitting,
+  serverError,
+  onCreate,
+  onUpdate,
+  onCancelEdit,
+}: RequestFormProps) {
+  const [title, setTitle] = useState('');
+  const [room, setRoom] = useState('');
+  const [reporter, setReporter] = useState('');
+  const [category, setCategory] = useState<RequestCategory>('electrical');
+  const [priority, setPriority] = useState<RequestPriority>('medium');
+  const [status, setStatus] = useState<RequestStatus>('open');
+  const [description, setDescription] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (editingRequest) {
+      setTitle(editingRequest.title);
+      setRoom(editingRequest.room);
+      setReporter(editingRequest.reporter);
+      setCategory(editingRequest.category);
+      setPriority(editingRequest.priority);
+      setStatus(editingRequest.status);
+      setDescription(editingRequest.description);
+      setValidationError(null);
+    } else {
+      setTitle('');
+      setRoom('');
+      setReporter('');
+      setCategory('electrical');
+      setPriority('medium');
+      setStatus('open');
+      setDescription('');
+      setValidationError(null);
+    }
+  }, [editingRequest]);
+
+  function validate(): string | null {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return 'Title is required';
+    if (cleanTitle.length < 3) return 'Title must be at least 3 characters';
+    if (cleanTitle.length > 100) return 'Title must be at most 100 characters';
+
+    const cleanRoom = room.trim();
+    if (!cleanRoom) return 'Room is required';
+    if (cleanRoom.length < 2 || cleanRoom.length > 20) {
+      return 'Room must be between 2 and 20 characters';
+    }
+
+    const cleanReporter = reporter.trim();
+    if (!cleanReporter) return 'Reporter name is required';
+    if (cleanReporter.length < 2) {
+      return 'Reporter name must be at least 2 characters';
+    }
+
+    const cleanDescription = description.trim();
+    if (!cleanDescription) return 'Description is required';
+
+    return null;
+  }
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const error = validate();
+    if (error) {
+      setValidationError(error);
+      return;
+    }
+
+    setValidationError(null);
+
+    if (editingRequest) {
+      const ok = await onUpdate(editingRequest.id, {
+        title: title.trim(),
+        room: room.trim(),
+        reporter: reporter.trim(),
+        category,
+        priority,
+        status,
+        description: description.trim(),
+      });
+      if (ok) {
+        onCancelEdit();
+      }
+      return;
+    }
+
+    const ok = await onCreate({
+      title: title.trim(),
+      room: room.trim(),
+      reporter: reporter.trim(),
+      category,
+      priority,
+      description: description.trim(),
+    });
+
+    if (ok) {
+      setTitle('');
+      setRoom('');
+      setReporter('');
+      setCategory('electrical');
+      setPriority('medium');
+      setDescription('');
+    }
+  }
+
+  const displayedError = validationError ?? serverError;
+
+  return (
+    <section className="panel form-panel" aria-label="Maintenance request form">
+      <div className="panel-header">
+        <h2>
+          {editingRequest
+            ? `Edit Request #${editingRequest.id}`
+            : 'Submit Maintenance Request'}
+        </h2>
+        {editingRequest && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onCancelEdit}
+          >
+            Cancel edit
+          </button>
+        )}
+      </div>
+
+      <form className="request-form" onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label htmlFor="req-title">Title *</label>
+          <input
+            id="req-title"
+            type="text"
+            placeholder="e.g. Leaking air conditioner"
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (validationError) setValidationError(null);
+            }}
+          />
+        </div>
+
+        <div className="form-row-2">
+          <div className="field">
+            <label htmlFor="req-room">Room *</label>
+            <input
+              id="req-room"
+              type="text"
+              placeholder="e.g. A-304"
+              value={room}
+              onChange={(e) => setRoom(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="req-reporter">Reporter *</label>
+            <input
+              id="req-reporter"
+              type="text"
+              placeholder="e.g. Nguyen Lan"
+              value={reporter}
+              onChange={(e) => setReporter(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className={editingRequest ? 'form-row-3' : 'form-row-2'}>
+          <div className="field">
+            <label htmlFor="req-category">Category</label>
+            <select
+              id="req-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as RequestCategory)}
+            >
+              {CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="req-priority">Priority</label>
+            <select
+              id="req-priority"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as RequestPriority)}
+            >
+              {PRIORITY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {editingRequest && (
+            <div className="field">
+              <label htmlFor="req-status">Status</label>
+              <select
+                id="req-status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as RequestStatus)}
+              >
+                {STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="field">
+          <label htmlFor="req-description">Description *</label>
+          <textarea
+            id="req-description"
+            rows={3}
+            placeholder="Describe what is broken and when it started..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
+
+        {displayedError && (
+          <p className="error-banner" role="alert">
+            {displayedError}
+          </p>
+        )}
+
+        <div className="form-actions">
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+          >
+            {submitting
+              ? 'Saving...'
+              : editingRequest
+                ? 'Save Changes'
+                : 'Submit Request'}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
