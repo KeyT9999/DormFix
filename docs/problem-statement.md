@@ -5,11 +5,12 @@
 ## Team
 | Name | Student ID | Starting role |
 |------|-----------|---------------|
-| Trần Kim Thắng | `<MSSV 1>` | Tech lead |
-| `<Member 2>` | `<MSSV 2>` | Product/Spec owner |
-| `<Member 3>` | `<MSSV 3>` | QA/Test lead |
-| `<Member 4>` | `<MSSV 4>` | Security & DevOps lead |
-| `<Member 5>` | `<MSSV 5>` | Reviewer (5th member) |
+| Trần Kim Thắng | DE180020 | Tech lead |
+| Võ Đình Hoàng | DE190218 | Product/Spec owner |
+| Đặng Văn Công Danh | DE180814 | QA/Test lead |
+| Phan Thanh Tài | DE190491 | Security & DevOps lead |
+
+> *4-person team: Reviewer duties (PR review standards & review report) are shared across all members. Roles rotate at Session 6.*
 
 ## 1. Who is the user?
 Undergraduate students (especially first- and second-year residents) living in university dormitories (e.g., FPT University Dormitory blocks A–H), together with dorm maintenance staff who handle daily room repair tickets.
