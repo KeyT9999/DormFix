@@ -282,6 +282,9 @@ export function RequestForm({
               .slice(0, 2)
               .map((item) => `"${item.title}"`)
               .join(', ')}
+            {duplicateRoomRequests.length > 2
+              ? ` and ${duplicateRoomRequests.length - 2} more`
+              : ''}
             . Please check before submitting a duplicate.
           </p>
         )}

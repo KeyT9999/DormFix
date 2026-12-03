@@ -13,7 +13,19 @@ describe('GET /api/requests/summary (MVP Feedback #9)', () => {
     await prisma.$disconnect();
   });
 
-  it('returns accurate global status and active-urgent counts', async () => {
+  it('returns all zeros on an empty database', async () => {
+    const res = await request(app).get('/api/requests/summary');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      open: 0,
+      inProgress: 0,
+      resolved: 0,
+      urgent: 0,
+      total: 0,
+    });
+  });
+
+  it('returns accurate global status counts and counts urgent across both open and in_progress', async () => {
     await prisma.request.createMany({
       data: [
         {
@@ -26,11 +38,11 @@ describe('GET /api/requests/summary (MVP Feedback #9)', () => {
           reporter: 'Lan',
         },
         {
-          title: 'Fan 2',
-          description: 'Slow',
+          title: 'Sparking outlet',
+          description: 'Urgent electrical',
           room: 'B-102',
           category: 'electrical',
-          priority: 'medium',
+          priority: 'urgent',
           status: 'in_progress',
           reporter: 'Minh',
         },
@@ -52,7 +64,7 @@ describe('GET /api/requests/summary (MVP Feedback #9)', () => {
       open: 1,
       inProgress: 1,
       resolved: 1,
-      urgent: 1,
+      urgent: 2,
       total: 3,
     });
   });

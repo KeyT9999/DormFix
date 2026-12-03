@@ -41,6 +41,7 @@ const EMPTY_SUMMARY: RequestSummary = {
 export function RequestsPage() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
+  const [allRequests, setAllRequests] = useState<MaintenanceRequest[]>([]);
   const [summary, setSummary] = useState<RequestSummary>(EMPTY_SUMMARY);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
@@ -85,27 +86,32 @@ export function RequestsPage() {
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
 
-  const loadSummary = useCallback(async () => {
+  const loadGlobalMetadata = useCallback(async () => {
     try {
-      const data = await fetchRequestSummary();
-      setSummary(data);
+      const [summaryData, unfiltered] = await Promise.all([
+        fetchRequestSummary(),
+        fetchRequests(),
+      ]);
+      setSummary(summaryData);
+      setAllRequests(unfiltered);
     } catch {
-      // Keep previous summary if transient refresh fails
+      // Keep previous global metadata if transient refresh fails
     }
   }, []);
+
+  useEffect(() => {
+    void loadGlobalMetadata();
+  }, [loadGlobalMetadata]);
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
     setListError(null);
     try {
-      const [data] = await Promise.all([
-        fetchRequests({
-          status: filter === 'all' ? undefined : filter,
-          category: categoryFilter === 'all' ? undefined : categoryFilter,
-          q: debouncedQuery || undefined,
-        }),
-        loadSummary(),
-      ]);
+      const data = await fetchRequests({
+        status: filter === 'all' ? undefined : filter,
+        category: categoryFilter === 'all' ? undefined : categoryFilter,
+        q: debouncedQuery || undefined,
+      });
       setRequests(data);
     } catch (err) {
       setListError(
@@ -114,7 +120,11 @@ export function RequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, categoryFilter, debouncedQuery, loadSummary]);
+  }, [filter, categoryFilter, debouncedQuery]);
+
+  const refreshBoard = useCallback(async () => {
+    await Promise.all([loadRequests(), loadGlobalMetadata()]);
+  }, [loadRequests, loadGlobalMetadata]);
 
   useEffect(() => {
     void loadRequests();
@@ -125,7 +135,7 @@ export function RequestsPage() {
     setFormError(null);
     try {
       await createRequest(payload);
-      await loadRequests();
+      await refreshBoard();
       return true;
     } catch (err) {
       setFormError(
@@ -145,7 +155,7 @@ export function RequestsPage() {
     setFormError(null);
     try {
       await updateRequest(id, payload);
-      await loadRequests();
+      await refreshBoard();
       return true;
     } catch (err) {
       setFormError(
@@ -161,7 +171,7 @@ export function RequestsPage() {
     setListError(null);
     try {
       const updated = await updateRequest(id, { status });
-      await loadRequests();
+      await refreshBoard();
       if (editingRequest?.id === id) {
         setEditingRequest(updated);
       }
@@ -177,7 +187,7 @@ export function RequestsPage() {
     try {
       await deleteRequest(id);
       setRequests((prev) => prev.filter((item) => item.id !== id));
-      await loadSummary();
+      await loadGlobalMetadata();
       if (editingRequest?.id === id) {
         setEditingRequest(null);
       }
@@ -211,7 +221,7 @@ export function RequestsPage() {
       <main id="main-content" className="layout-grid">
         <RequestForm
           editingRequest={editingRequest}
-          existingRequests={requests}
+          existingRequests={allRequests}
           defaultReporter={currentUser?.name ?? ''}
           isAuthenticated={Boolean(currentUser)}
           submitting={submitting}
@@ -278,7 +288,7 @@ export function RequestsPage() {
                   }}
                   onStatusChange={handleQuickStatus}
                   onDelete={handleDelete}
-                  onNotesChanged={loadRequests}
+                  onNotesChanged={refreshBoard}
                 />
               ))}
             </div>

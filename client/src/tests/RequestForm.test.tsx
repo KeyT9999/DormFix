@@ -174,8 +174,9 @@ describe('RequestForm', () => {
     });
   });
 
-  it('US-06: shows non-blocking duplicate room warning when an active request exists for the same room', async () => {
+  it('US-06: shows non-blocking duplicate room warning (with overflow indicator) and still allows submission', async () => {
     const user = userEvent.setup();
+    const onCreate = vi.fn().mockResolvedValue(true);
 
     render(
       <RequestForm
@@ -194,20 +195,65 @@ describe('RequestForm', () => {
             createdAt: '2026-12-03T01:00:00.000Z',
             updatedAt: '2026-12-03T01:00:00.000Z',
           },
+          {
+            id: 2,
+            title: 'Flickering lamp',
+            description: 'Dim',
+            room: 'A-304',
+            category: 'electrical',
+            priority: 'medium',
+            status: 'in_progress',
+            reporter: 'Lan',
+            ownerId: 1,
+            createdAt: '2026-12-03T01:05:00.000Z',
+            updatedAt: '2026-12-03T01:05:00.000Z',
+          },
+          {
+            id: 3,
+            title: 'Broken chair leg',
+            description: 'Wobbly',
+            room: 'A-304',
+            category: 'furniture',
+            priority: 'low',
+            status: 'open',
+            reporter: 'Hoa',
+            ownerId: 3,
+            createdAt: '2026-12-03T01:10:00.000Z',
+            updatedAt: '2026-12-03T01:10:00.000Z',
+          },
+          {
+            id: 4,
+            title: 'Already fixed sink',
+            description: 'Done',
+            room: 'A-304',
+            category: 'plumbing',
+            priority: 'low',
+            status: 'resolved',
+            reporter: 'Nam',
+            ownerId: 4,
+            createdAt: '2026-12-03T01:15:00.000Z',
+            updatedAt: '2026-12-03T01:15:00.000Z',
+          },
         ]}
         defaultReporter="Lan"
         isAuthenticated={true}
         submitting={false}
         serverError={null}
-        onCreate={vi.fn()}
+        onCreate={onCreate}
         onUpdate={vi.fn()}
         onCancelEdit={vi.fn()}
       />,
     );
 
+    await user.type(screen.getByLabelText(/title/i), 'Wall outlet loose');
     await user.type(screen.getByLabelText(/room/i), 'a-304');
+    await user.type(screen.getByLabelText(/description/i), 'Socket wobbles');
+
     expect(screen.getByRole('status')).toHaveTextContent(
-      /Room a-304 already has 1 active request: "Leaking air conditioner"/i,
+      /Room a-304 already has 3 active requests: "Leaking air conditioner", "Flickering lamp" and 1 more/i,
     );
+
+    await user.click(screen.getByRole('button', { name: /submit request/i }));
+    expect(onCreate).toHaveBeenCalledTimes(1);
   });
 });

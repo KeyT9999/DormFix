@@ -34,6 +34,14 @@
 - **What was wrong / what I changed:** Updated `auth-permissions.test.ts` and `comments.test.ts` to use `STAFF_INVITE_CODE` from `vitest.config.ts` instead of the removed public `role: 'staff'` parameter.
 - **What I learned:** Security tests must assert both that attacks fail (`403`, `413`, `429`) and that legitimate flows still work end-to-end.
 
+### 2026-12-03 – Lab 08: Test-Gap Audit & Bug Hunt Regression Suite
+- **Goal:** Strengthen `summary.test.ts` and `RequestForm.test.tsx` based on PR #13 review findings and verify all 5 Bug Hunt regression tests fail before fixes and pass after.
+- **Key prompt(s):** *"Write 5 failing regression tests in bug-hunt-solved/tests/bugs-regression.test.js reproducing each user bug report before editing src/app.js or src/store.js."*
+- **What the agent did:** Wrote 5 failing tests (`5 failed / 3 passed`), fixed root causes in `app.js` and `store.js` (`8/8 passed`), and added empty-DB + `in_progress + urgent` + non-blocking submission tests on PR #13.
+- **What I checked:** Confirmed every Bug Hunt failure message matched the reported symptom before fixing, and verified `onCreate` is actually invoked while the US-06 duplicate warning is displayed.
+- **What was wrong / what I changed:** Replaced the weak US-06 test that had passed `onCreate={vi.fn()}` without submitting the form.
+- **What I learned:** A test whose title claims "non-blocking" must actually perform the blocked-risk action and assert it succeeds.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

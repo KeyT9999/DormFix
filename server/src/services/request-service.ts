@@ -45,14 +45,26 @@ export interface RequestSummary {
 }
 
 export async function getRequestSummary(): Promise<RequestSummary> {
-  const [open, inProgress, resolved, urgent] = await Promise.all([
-    prisma.request.count({ where: { status: 'open' } }),
-    prisma.request.count({ where: { status: 'in_progress' } }),
-    prisma.request.count({ where: { status: 'resolved' } }),
-    prisma.request.count({
-      where: { priority: 'urgent', status: { not: 'resolved' } },
-    }),
-  ]);
+  const grouped = await prisma.request.groupBy({
+    by: ['status', 'priority'],
+    _count: { _all: true },
+  });
+
+  let open = 0;
+  let inProgress = 0;
+  let resolved = 0;
+  let urgent = 0;
+
+  for (const row of grouped) {
+    const count = row._count._all;
+    if (row.status === 'open') open += count;
+    else if (row.status === 'in_progress') inProgress += count;
+    else if (row.status === 'resolved') resolved += count;
+
+    if (row.priority === 'urgent' && row.status !== 'resolved') {
+      urgent += count;
+    }
+  }
 
   return {
     open,

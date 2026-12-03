@@ -34,6 +34,14 @@
 - **What was wrong / what I changed:** Kept `status` enum error message explicit in `request-schema.ts` after Zod v4 upgrade so our Lab 04 Weak-Test Hunt regex (`/invalid enum value|status/i`) stayed green with a clearer user-facing message.
 - **What I learned:** Triaging dependency scans means fixing reachable production risks immediately while documenting dev-only transitive findings with concrete exploitability reasoning.
 
+### 2026-12-03 – Lab 08: Query Optimization & Cross-Review Heuristics
+- **Goal:** Address PR #13 performance review findings (`groupBy` summary + decoupled frontend polling) and synthesize team heuristics in `docs/review-comparison.md`.
+- **Key prompt(s):** *"Replace the 4 count() queries in getRequestSummary() with a single prisma.request.groupBy() and decouple loadGlobalMetadata() from search/status filters."*
+- **What the agent did:** Refactored `getRequestSummary()` to a single atomic `groupBy(['status', 'priority'])` and split `loadGlobalMetadata()` from `loadRequests()` in `RequestsPage.tsx`.
+- **What I checked:** Verified `summary.test.ts` (`2/2`), `npm run lint`, `npm run build`, and `git diff` to ensure zero behavioral regressions.
+- **What was wrong / what I changed:** Confirmed the first guess on Bug Hunt #5 (`Object.assign({}, DEFAULT_TASK)`) still leaked shared `tags[]` and documented that incomplete guess honestly in `docs/bug-hunt.md`.
+- **What I learned:** Shallow object copies still share nested array references — always write a regression test that mutates two records in sequence.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)
