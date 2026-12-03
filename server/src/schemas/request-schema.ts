@@ -108,11 +108,19 @@ export const requestIdParamSchema = z.coerce
 
 export const requestQuerySchema = z.object({
   status: z.enum(REQUEST_STATUSES).optional(),
+  category: z.enum(REQUEST_CATEGORIES).optional(),
+  q: z
+    .string()
+    .trim()
+    .max(100, 'Search query must be at most 100 characters')
+    .optional(),
 });
 
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 export type UpdateRequestInput = z.infer<typeof updateRequestSchema>;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+export type RequestCategory = (typeof REQUEST_CATEGORIES)[number];
+export type RequestQueryFilters = z.infer<typeof requestQuerySchema>;
 
 export function formatZodError(error: z.ZodError): string {
   const firstIssue = error.issues[0];

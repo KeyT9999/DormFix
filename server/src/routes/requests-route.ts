@@ -24,7 +24,7 @@ requestsRouter.get('/', async (req, res, next) => {
       return;
     }
 
-    const items = await listRequests(queryResult.data.status);
+    const items = await listRequests(queryResult.data);
     res.json(items);
   } catch (err) {
     next(err);

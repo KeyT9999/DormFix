@@ -1,9 +1,16 @@
 import type {
   CreateRequestPayload,
   MaintenanceRequest,
+  RequestCategory,
   RequestStatus,
   UpdateRequestPayload,
 } from '../types/request';
+
+export interface RequestSearchFilters {
+  status?: RequestStatus;
+  category?: RequestCategory;
+  q?: string;
+}
 
 interface ApiErrorBody {
   error?: string;
@@ -22,10 +29,18 @@ async function parseError(res: Response): Promise<string> {
 }
 
 export async function fetchRequests(
-  status?: RequestStatus,
+  filters: RequestSearchFilters = {},
 ): Promise<MaintenanceRequest[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  const res = await fetch(`/api/requests${query}`);
+  const params = new URLSearchParams();
+  if (filters.status) params.set('status', filters.status);
+  if (filters.category) params.set('category', filters.category);
+  const cleanQuery = filters.q?.trim();
+  if (cleanQuery) params.set('q', cleanQuery);
+
+  const queryString = params.toString();
+  const res = await fetch(
+    queryString ? `/api/requests?${queryString}` : '/api/requests',
+  );
   if (!res.ok) {
     throw new Error(await parseError(res));
   }
