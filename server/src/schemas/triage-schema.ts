@@ -4,8 +4,7 @@ import { REQUEST_CATEGORIES, REQUEST_PRIORITIES } from './request-schema.js';
 export const triageRequestSchema = z.object({
   description: z
     .string({
-      required_error:
-        'Description must be at least 5 characters for auto-triage',
+      error: 'Description must be at least 5 characters for auto-triage',
     })
     .trim()
     .min(5, 'Description must be at least 5 characters for auto-triage')

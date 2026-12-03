@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { loginAccount, registerAccount } from '../api/auth-api';
-import type { AuthResponse, AuthUser, UserRole } from '../types/auth';
+import type { AuthResponse, AuthUser } from '../types/auth';
 
 interface AuthPanelProps {
   currentUser: AuthUser | null;
@@ -19,7 +19,7 @@ export function AuthPanel({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('student');
+  const [staffInviteCode, setStaffInviteCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,13 +75,16 @@ export function AuthPanel({
               name: name.trim(),
               email: cleanEmail,
               password,
-              role,
+              ...(staffInviteCode.trim()
+                ? { staffInviteCode: staffInviteCode.trim() }
+                : {}),
             })
           : await loginAccount({ email: cleanEmail, password });
 
       setName('');
       setEmail('');
       setPassword('');
+      setStaffInviteCode('');
       onAuthenticated(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed');
@@ -169,15 +172,16 @@ export function AuthPanel({
 
         {mode === 'register' && (
           <div className="field">
-            <label htmlFor="auth-role">Role</label>
-            <select
-              id="auth-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value as UserRole)}
-            >
-              <option value="student">Student</option>
-              <option value="staff">Dorm Staff</option>
-            </select>
+            <label htmlFor="auth-staff-code">
+              Staff Invite Code (optional)
+            </label>
+            <input
+              id="auth-staff-code"
+              type="password"
+              placeholder="Dorm staff only"
+              value={staffInviteCode}
+              onChange={(e) => setStaffInviteCode(e.target.value)}
+            />
           </div>
         )}
 

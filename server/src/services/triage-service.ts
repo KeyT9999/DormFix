@@ -107,6 +107,16 @@ async function callExternalLlm(
     'https://api.openai.com/v1/chat/completions';
   const model = process.env.LLM_MODEL?.trim() || 'gpt-4o-mini';
 
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(apiUrl);
+  } catch {
+    throw new TriageUnavailableError();
+  }
+  if (parsedUrl.protocol !== 'https:') {
+    throw new TriageUnavailableError();
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
 
