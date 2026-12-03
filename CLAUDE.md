@@ -53,7 +53,8 @@ First-time setup requires copying `.env.example` to `server/.env` before running
 - **Only implement what is asked.** List extra ideas or suggestions separately; do not add unrequested libraries.
 
 ## Workflow rules for the agent
-- For any change touching more than one file: **propose a short plan first** and wait for approval.
+- For any change touching more than one file: **propose a short plan first** (save progress notes in `docs/notes/<story>.md` for multi-step stories) and wait for approval.
+- Keep one user story per feature branch and PR, built in small verified commits (`US-XX: <step>`).
 - Run `npm run lint`, `npm run build`, and `npm test` before reporting work as done.
 - Never commit directly to `main`; always work on a feature branch (`feat/...`, `fix/...`) and open a Pull Request.
 - Never run `git push --force`.
