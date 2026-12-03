@@ -112,4 +112,22 @@ describe('Requests CRUD API', () => {
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: 'Invalid request ID' });
   });
+
+  it('rejects empty PUT payload with 400 and missing request ID with 404', async () => {
+    const emptyPut = await request(app)
+      .put('/api/requests/1')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({});
+    expect(emptyPut.status).toBe(400);
+    expect(emptyPut.body).toEqual({
+      error: 'At least one field is required to update a request',
+    });
+
+    const missingPut = await request(app)
+      .put('/api/requests/999999')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ status: 'resolved' });
+    expect(missingPut.status).toBe(404);
+    expect(missingPut.body).toEqual({ error: 'Request not found' });
+  });
 });

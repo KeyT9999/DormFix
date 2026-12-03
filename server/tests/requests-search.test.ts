@@ -114,6 +114,14 @@ describe('US-03 Filter and Search Requests', () => {
 
     const badRes = await request(app).get('/api/requests?status=invalid_state');
     expect(badRes.status).toBe(400);
-    expect(typeof badRes.body.error).toBe('string');
+    expect(badRes.body.error).toMatch(/invalid enum value|status/i);
+
+    const longQueryRes = await request(app).get(
+      `/api/requests?q=${'a'.repeat(101)}`,
+    );
+    expect(longQueryRes.status).toBe(400);
+    expect(longQueryRes.body).toEqual({
+      error: 'Search query must be at most 100 characters',
+    });
   });
 });
