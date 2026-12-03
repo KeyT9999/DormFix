@@ -2,7 +2,7 @@ import { Prisma, type Request as MaintenanceRequest } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import type {
   CreateRequestInput,
-  RequestStatus,
+  RequestQueryFilters,
   UpdateRequestInput,
 } from '../schemas/request-schema.js';
 
@@ -13,12 +13,27 @@ function isRecordNotFoundError(err: unknown): boolean {
 }
 
 export async function listRequests(
-  status?: RequestStatus,
+  filters: RequestQueryFilters = {},
 ): Promise<MaintenanceRequest[]> {
-  return prisma.request.findMany({
-    where: status ? { status } : undefined,
+  const items = await prisma.request.findMany({
+    where: {
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.category ? { category: filters.category } : {}),
+    },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
+
+  const keyword = filters.q?.trim().toLowerCase();
+  if (!keyword) {
+    return items;
+  }
+
+  return items.filter(
+    (item) =>
+      item.room.toLowerCase().includes(keyword) ||
+      item.title.toLowerCase().includes(keyword) ||
+      item.description.toLowerCase().includes(keyword),
+  );
 }
 
 export async function getRequestById(
