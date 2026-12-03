@@ -8,6 +8,7 @@ import {
   createRequest,
   deleteRequest,
   fetchRequests,
+  suggestTriage,
   updateRequest,
 } from '../api/requests-api';
 import { AuthPanel } from '../components/AuthPanel';
@@ -213,6 +214,7 @@ export function RequestsPage() {
           serverError={formError}
           onCreate={handleCreate}
           onUpdate={handleUpdate}
+          onSuggestTriage={suggestTriage}
           onCancelEdit={() => {
             setEditingRequest(null);
             setFormError(null);

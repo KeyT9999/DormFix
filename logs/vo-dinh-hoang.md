@@ -18,6 +18,14 @@
 - **What was wrong / what I changed:** In `e2e/health-smoke.spec.ts`, `getByRole('heading', { name: 'DormFix' })` failed Playwright strict mode because both `<h1>DormFix</h1>` and `<h2>Sign In to DormFix</h2>` matched; tightened it to `{ name: 'DormFix', exact: true }`.
 - **What I learned:** Accessible role- and label-based locators immediately expose ambiguous headings and improve both test stability and UI accessibility.
 
+### 2026-12-03 – Lab 05: Automations Write-Up & US-05 User Flow Verification
+- **Goal:** Document Goal, Design, Before/After metrics, and Safety boundaries for all DormFix automations in `docs/automations.md` and verify `US-05` UX matches both acceptance criteria in `docs/PRD.md`.
+- **Key prompt(s):** *"Document each automation in docs/automations.md with explicit safety rules and before/after timings, and test US-05 AC1 & AC2 in RequestForm.test.tsx."*
+- **What the agent did:** Authored `docs/automations.md`, added the **Suggest Category & Priority** button with non-blocking `role="status"` feedback in `RequestForm.tsx`, and added 2 RTL tests covering auto-fill (`plumbing` + `urgent`) and graceful `503` manual fallback.
+- **What I checked:** Confirmed `"Auto-triage unavailable; please choose manually"` matches `docs/PRD.md` word-for-word and never disables `Submit Request`; checked `e2e/dormfix-flow.spec.ts` exercises the Suggest button in Chromium.
+- **What was wrong / what I changed:** Added client-side `> 1000` char description validation in `handleSuggestTriage()` after `code-reviewer` flagged that HTTP `400` length errors were previously shown as `"Auto-triage unavailable"`.
+- **What I learned:** Non-blocking degradation is essential for AI features — an LLM outage must never prevent a resident from submitting a dorm repair ticket.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

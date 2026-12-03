@@ -18,6 +18,14 @@
 - **What was wrong / what I changed:** Added `npm run db:generate` right after `npm ci` in `.github/workflows/ci.yml` so Prisma Client is generated on clean CI runners before `tsc --noEmit` and `vitest run` execute.
 - **What I learned:** CI runs on a clean machine with no `.env` or pre-generated client — explicitly automating `prisma generate` and isolated test DB migrations makes the pipeline repeatable for every teammate.
 
+### 2026-12-03 – Lab 05: Read-Only Subagent Safety, MCP Trust & LLM Guardrails
+- **Goal:** Enforce least-privilege safety on `.claude/agents/code-reviewer.md` and `.mcp.json` (official Playwright MCP only), and ensure `US-05` LLM integration never leaks secrets or trusts unvalidated LLM output.
+- **Key prompt(s):** *"Review .claude/agents/code-reviewer.md, .mcp.json, and server/src/services/triage-service.ts for tool-permission risks, secret handling, timeout bounds, and Zod validation of LLM JSON."*
+- **What the agent did:** Configured `.mcp.json` exclusively with Microsoft's official `@playwright/mcp@latest`, restricted `code-reviewer` to `Read, Grep, Glob, Bash` (no `Edit`/`Write`), gated `POST /api/requests/triage` behind `requireAuth` (`401`), enforced a `4.5 s` `AbortController` timeout, and validated every LLM JSON response through `triageLlmResponseSchema` (rejecting hallucinated categories as `503`).
+- **What I checked:** Confirmed `.env.example` holds placeholder `LLM_API_KEY=""` only, verified `triage.test.ts` explicitly tests hallucinated LLM output (`"spaceship_repair"`) returning `503`, and confirmed GitHub Actions CI passes on PR #6 and PR #7.
+- **What was wrong / what I changed:** Added an explicit `< 200 characters` guidance in the LLM system prompt plus safe 240-char truncation in `triage-service.ts` so valid LLM responses are not dropped as `503` due to verbose explanations.
+- **What I learned:** Treat both MCP servers and LLM outputs as untrusted boundaries — apply least-privilege tool allowlists to agents and strict schema validation to every model response.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

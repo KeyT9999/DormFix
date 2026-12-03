@@ -1,4 +1,4 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import {
   CATEGORY_OPTIONS,
   PRIORITY_OPTIONS,
@@ -8,6 +8,7 @@ import {
   type RequestCategory,
   type RequestPriority,
   type RequestStatus,
+  type TriageSuggestion,
   type UpdateRequestPayload,
 } from '../types/request';
 
@@ -19,6 +20,7 @@ interface RequestFormProps {
   serverError: string | null;
   onCreate: (payload: CreateRequestPayload) => Promise<boolean>;
   onUpdate: (id: number, payload: UpdateRequestPayload) => Promise<boolean>;
+  onSuggestTriage?: (description: string) => Promise<TriageSuggestion>;
   onCancelEdit: () => void;
 }
 
@@ -30,6 +32,7 @@ export function RequestForm({
   serverError,
   onCreate,
   onUpdate,
+  onSuggestTriage,
   onCancelEdit,
 }: RequestFormProps) {
   const [title, setTitle] = useState('');
@@ -40,8 +43,16 @@ export function RequestForm({
   const [status, setStatus] = useState<RequestStatus>('open');
   const [description, setDescription] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [triaging, setTriaging] = useState(false);
+  const [triageNotice, setTriageNotice] = useState<{
+    kind: 'info' | 'warning';
+    text: string;
+  } | null>(null);
+  const triageSeqRef = useRef(0);
 
   useEffect(() => {
+    triageSeqRef.current += 1;
+    setTriaging(false);
     if (editingRequest) {
       setTitle(editingRequest.title);
       setRoom(editingRequest.room);
@@ -51,6 +62,7 @@ export function RequestForm({
       setStatus(editingRequest.status);
       setDescription(editingRequest.description);
       setValidationError(null);
+      setTriageNotice(null);
     } else {
       setTitle('');
       setRoom('');
@@ -60,8 +72,59 @@ export function RequestForm({
       setStatus('open');
       setDescription('');
       setValidationError(null);
+      setTriageNotice(null);
     }
   }, [editingRequest, defaultReporter]);
+
+  async function handleSuggestTriage() {
+    if (!onSuggestTriage) return;
+    const cleanDescription = description.trim();
+    if (cleanDescription.length < 5) {
+      setTriageNotice({
+        kind: 'warning',
+        text: 'Enter at least 5 characters in Description to suggest category & priority.',
+      });
+      return;
+    }
+    if (cleanDescription.length > 1000) {
+      setTriageNotice({
+        kind: 'warning',
+        text: 'Description must be at most 1000 characters for auto-triage.',
+      });
+      return;
+    }
+
+    const requestSeq = triageSeqRef.current + 1;
+    triageSeqRef.current = requestSeq;
+    setTriaging(true);
+    setTriageNotice(null);
+    try {
+      const suggestion = await onSuggestTriage(cleanDescription);
+      if (triageSeqRef.current !== requestSeq) return;
+      setCategory(suggestion.category);
+      setPriority(suggestion.priority);
+      const catLabel =
+        CATEGORY_OPTIONS.find((c) => c.value === suggestion.category)?.label ??
+        suggestion.category;
+      const prioLabel =
+        PRIORITY_OPTIONS.find((p) => p.value === suggestion.priority)?.label ??
+        suggestion.priority;
+      setTriageNotice({
+        kind: 'info',
+        text: `Suggested ${catLabel} · ${prioLabel} — ${suggestion.reason}`,
+      });
+    } catch {
+      if (triageSeqRef.current !== requestSeq) return;
+      setTriageNotice({
+        kind: 'warning',
+        text: 'Auto-triage unavailable; please choose manually',
+      });
+    } finally {
+      if (triageSeqRef.current === requestSeq) {
+        setTriaging(false);
+      }
+    }
+  }
 
   function validate(): string | null {
     const cleanTitle = title.trim();
@@ -95,6 +158,8 @@ export function RequestForm({
       return;
     }
 
+    triageSeqRef.current += 1;
+    setTriaging(false);
     setValidationError(null);
 
     if (editingRequest) {
@@ -129,6 +194,7 @@ export function RequestForm({
       setCategory('electrical');
       setPriority('medium');
       setDescription('');
+      setTriageNotice(null);
     }
   }
 
@@ -247,7 +313,19 @@ export function RequestForm({
         </div>
 
         <div className="field">
-          <label htmlFor="req-description">Description *</label>
+          <div className="triage-label-row">
+            <label htmlFor="req-description">Description *</label>
+            {onSuggestTriage && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={triaging || submitting}
+                onClick={() => void handleSuggestTriage()}
+              >
+                {triaging ? 'Suggesting...' : 'Suggest Category & Priority'}
+              </button>
+            )}
+          </div>
           <textarea
             id="req-description"
             rows={3}
@@ -255,6 +333,14 @@ export function RequestForm({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
+          {triageNotice && (
+            <p
+              className={`triage-notice triage-${triageNotice.kind}`}
+              role="status"
+            >
+              {triageNotice.text}
+            </p>
+          )}
         </div>
 
         {displayedError && (

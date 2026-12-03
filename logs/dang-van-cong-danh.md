@@ -18,6 +18,14 @@
 - **What was wrong / what I changed (Weak-Test Hunt):** Found a weak test in `server/tests/requests-search.test.ts` (`expect(typeof badRes.body.error).toBe('string')`), which would pass even for an unrelated `"Internal server error"` message. Strengthened it to assert `/invalid enum value|status/i`, added an explicit >100-char query `400` test, and added missing `PUT` empty-body (`400`) and missing-ID (`404`) tests in `requests-api.test.ts`.
 - **What I learned:** Checking only that an error field is a non-empty string gives false confidence — assertions must verify the actual expected failure reason and HTTP status.
 
+### 2026-12-03 – Lab 05: `/test-and-fix` Automation & US-05 Regression Suite
+- **Goal:** Build `.claude/commands/test-and-fix.md` so the agent can iterate on failing tests up to 3 times while strictly forbidden from editing test files, and expand `triage.test.ts` + E2E coverage for `US-05`.
+- **Key prompt(s):** *"Create .claude/commands/test-and-fix.md that runs lint + tests, never edits tests/ or e2e/, caps retries at 3, and outputs a root-cause fix table."*
+- **What the agent did:** Added `.claude/commands/test-and-fix.md`, wrote 5 failing TDD tests in `server/tests/triage.test.ts` (`7bde5ab`), then added a 6th regression test covering word-boundary collisions (`"Ceiling fan is sparking"`, `"My desk chair is slightly loose"`, `"slanted"`), `> 1000`-char `400` validation, and markdown-fenced LLM JSON.
+- **What I checked:** Verified `29/29` unit+API tests (22 server + 7 client) and `2/2` Playwright E2E specs pass with zero modified TDD assertions and zero flaky timeouts.
+- **What was wrong / what I changed:** Following the `code-reviewer` subagent's `[LOW]` finding on `playwright.config.ts`, pinned `LLM_API_KEY: ''` in `webServer.env` so E2E runs remain deterministic even if a developer keeps a real API key in `server/.env`.
+- **What I learned:** Encoding our "never weaken tests" rule directly inside `/test-and-fix` turns a verbal guideline into a repeatable team safeguard.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)
