@@ -1,4 +1,4 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import {
   CATEGORY_OPTIONS,
   PRIORITY_OPTIONS,
@@ -48,8 +48,11 @@ export function RequestForm({
     kind: 'info' | 'warning';
     text: string;
   } | null>(null);
+  const triageSeqRef = useRef(0);
 
   useEffect(() => {
+    triageSeqRef.current += 1;
+    setTriaging(false);
     if (editingRequest) {
       setTitle(editingRequest.title);
       setRoom(editingRequest.room);
@@ -83,11 +86,21 @@ export function RequestForm({
       });
       return;
     }
+    if (cleanDescription.length > 1000) {
+      setTriageNotice({
+        kind: 'warning',
+        text: 'Description must be at most 1000 characters for auto-triage.',
+      });
+      return;
+    }
 
+    const requestSeq = triageSeqRef.current + 1;
+    triageSeqRef.current = requestSeq;
     setTriaging(true);
     setTriageNotice(null);
     try {
       const suggestion = await onSuggestTriage(cleanDescription);
+      if (triageSeqRef.current !== requestSeq) return;
       setCategory(suggestion.category);
       setPriority(suggestion.priority);
       const catLabel =
@@ -101,12 +114,15 @@ export function RequestForm({
         text: `Suggested ${catLabel} · ${prioLabel} — ${suggestion.reason}`,
       });
     } catch {
+      if (triageSeqRef.current !== requestSeq) return;
       setTriageNotice({
         kind: 'warning',
         text: 'Auto-triage unavailable; please choose manually',
       });
     } finally {
-      setTriaging(false);
+      if (triageSeqRef.current === requestSeq) {
+        setTriaging(false);
+      }
     }
   }
 
@@ -142,6 +158,8 @@ export function RequestForm({
       return;
     }
 
+    triageSeqRef.current += 1;
+    setTriaging(false);
     setValidationError(null);
 
     if (editingRequest) {

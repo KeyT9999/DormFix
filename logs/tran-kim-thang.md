@@ -18,6 +18,14 @@
 - **What was wrong / what I changed:** Added `fileParallelism: false` in `server/vitest.config.ts` so SQLite test files execute sequentially without hitting `SQLITE_BUSY` locks, and updated `CLAUDE.md` with the rule *"Never change tests to make them pass without asking."*
 - **What I learned:** Writing failing tests first forces a crisp API contract (status codes, exact error strings, atomic side effects) before touching the database schema.
 
+### 2026-12-03 – Lab 05: `.claude/` Automations, Playwright MCP & US-05 AI Triage
+- **Goal:** Package our repeated DormFix workflows into reusable project-scoped automations (`.claude/commands/test-and-fix.md`, `.claude/commands/new-endpoint.md`, read-only `.claude/agents/code-reviewer.md`, `.mcp.json` Playwright MCP) and use them to deliver **Feature 4 (`US-05` – AI-assisted triage)**.
+- **Key prompt(s):** *"/new-endpoint US-05 requests/triage — implement POST /api/requests/triage with 4.5 s LLM timeout, Zod output validation, and 503 non-blocking fallback. Then run the read-only code-reviewer subagent on the branch."*
+- **What the agent did:** Created the 3 `.claude/` extensions + `.mcp.json` + `docs/automations.md` (PR #6), then built `US-05` test-first (`triage-schema.ts`, `triage-service.ts`, `POST /api/requests/triage`, and UI `Suggest Category & Priority` button) and audited the branch with the read-only `code-reviewer` subagent.
+- **What I checked:** Verified `29/29` Vitest/Supertest/RTL tests and `2/2` Playwright E2E specs pass locally and in GitHub Actions CI, and confirmed `.claude/agents/code-reviewer.md` omits `Edit`/`Write` tools.
+- **What was wrong / what I changed:** Our read-only `code-reviewer` subagent caught two real `MED` bugs before PR #7 opened: (1) substring regex collisions in `triage-service.ts` (`"slightly"` matched `"light"`, `"slanted"` matched `"lan"`, `"Ceiling fan is sparking"` matched `plumbing` before `electrical`), and (2) an async race condition in `RequestForm.tsx` when submitting/cancelling while triage is in flight. Fixed both with `\b` word boundaries, electrical-first ordering, `triageSeqRef` stale-response guard, and added regression tests.
+- **What I learned:** Giving a review subagent a fresh context and a strictly read-only tool list (`Read, Grep, Glob, Bash`) produces sharper bug catches without risking unapproved edits.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

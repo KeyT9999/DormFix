@@ -193,4 +193,73 @@ describe('US-05 AI-Assisted Triage Suggestion (POST /api/requests/triage)', () =
       error: 'Auto-triage unavailable; please choose manually',
     });
   });
+
+  it('handles regex word-boundary edge cases and markdown-fenced LLM JSON', async () => {
+    const sparkFan = await request(app)
+      .post('/api/requests/triage')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ description: 'Ceiling fan is sparking loudly' });
+    expect(sparkFan.status).toBe(200);
+    expect(sparkFan.body).toMatchObject({
+      category: 'electrical',
+      priority: 'urgent',
+    });
+
+    const looseChair = await request(app)
+      .post('/api/requests/triage')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ description: 'My desk chair is slightly loose' });
+    expect(looseChair.status).toBe(200);
+    expect(looseChair.body).toMatchObject({
+      category: 'furniture',
+      priority: 'low',
+    });
+
+    const slantedDesk = await request(app)
+      .post('/api/requests/triage')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ description: 'My study desk is slanted on one side' });
+    expect(slantedDesk.status).toBe(200);
+    expect(slantedDesk.body.category).toBe('furniture');
+
+    const tooLong = await request(app)
+      .post('/api/requests/triage')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ description: 'x'.repeat(1001) });
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body).toEqual({
+      error: 'Description must be at most 1000 characters',
+    });
+
+    // Markdown-fenced JSON response from LLM
+    process.env.LLM_API_KEY = 'test-llm-key';
+    process.env.LLM_API_URL = 'https://mock-llm.local/v1/chat/completions';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content:
+                  '```json\n{"category":"internet","priority":"high","reason":"Room router offline."}\n```',
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const fencedRes = await request(app)
+      .post('/api/requests/triage')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ description: 'Room Wi-Fi router has no signal since morning' });
+    expect(fencedRes.status).toBe(200);
+    expect(fencedRes.body).toEqual({
+      category: 'internet',
+      priority: 'high',
+      reason: 'Room router offline.',
+      source: 'llm',
+    });
+  });
 });

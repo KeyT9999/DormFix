@@ -28,6 +28,7 @@ export default defineConfig({
         DATABASE_URL: 'file:./e2e.db',
         CLIENT_ORIGIN: 'http://localhost:5173',
         AUTH_SECRET: 'e2e-only-auth-secret-minimum-32-characters',
+        LLM_API_KEY: '',
       },
     },
     {

@@ -41,23 +41,25 @@ function classifyWithRules(description: string): TriageSuggestion {
 
   let category: TriageCategory = 'other';
   if (
-    /(water|leak|drip|pipe|sink|drain|toilet|shower|flood|air\s*con|\bac\b|faucet|ceiling)/.test(
-      text,
-    )
-  ) {
-    category = 'plumbing';
-  } else if (
-    /(spark|electric|wire|outlet|socket|power|breaker|shock|lamp|light|fan|bulb|burn)/.test(
+    /\b(spark|sparks|sparking|electric|electrical|wire|wiring|outlet|socket|power|breaker|shock|lamp|light|lights|fan|bulb|burn|burning)\b/.test(
       text,
     )
   ) {
     category = 'electrical';
   } else if (
-    /(wi-?fi|internet|network|router|ethernet|signal|connection|lan)/.test(text)
+    /\b(water|leak|leaks|leaking|drip|dripping|pipe|sink|drain|toilet|shower|flood|flooding|air\s*con|ac|faucet)\b/.test(
+      text,
+    )
+  ) {
+    category = 'plumbing';
+  } else if (
+    /\b(wi-?fi|internet|network|router|ethernet|signal|connection|lan)\b/.test(
+      text,
+    )
   ) {
     category = 'internet';
   } else if (
-    /(chair|desk|table|bed|locker|door|hinge|drawer|wardrobe|window|shelf)/.test(
+    /\b(chair|desk|table|bed|locker|door|hinge|drawer|wardrobe|window|shelf)\b/.test(
       text,
     )
   ) {
@@ -68,20 +70,22 @@ function classifyWithRules(description: string): TriageSuggestion {
   let reason = `Matched ${category} maintenance keywords.`;
 
   if (
-    /(rapidly|flood|burst|spark|burning|smoke|fire|shock|exposed wire|unusable|overflow|emergency|urgent)/.test(
+    /\b(rapidly|flood|flooding|burst|spark|sparks|sparking|burning|smoke|fire|shock|unusable|overflow|emergency|urgent)\b|exposed wire/.test(
       text,
     )
   ) {
     priority = 'urgent';
     reason = `Detected urgent safety or property-damage hazard (${category}).`;
   } else if (
-    /(leak|no power|broken lock|cannot lock|no internet|outage|dripping|completely dead)/.test(
+    /\b(leak|leaks|leaking|outage|dripping)\b|no power|broken lock|cannot lock|no internet|completely dead/.test(
       text,
     )
   ) {
     priority = 'high';
     reason = `Detected high-impact room disruption (${category}).`;
-  } else if (/(minor|squeak|scratch|cosmetic|loose screw|slightly)/.test(text)) {
+  } else if (
+    /\b(minor|squeak|scratch|cosmetic|slightly)\b|loose screw/.test(text)
+  ) {
     priority = 'low';
     reason = `Detected minor non-urgent issue (${category}).`;
   }
@@ -121,7 +125,7 @@ async function callExternalLlm(
           {
             role: 'system',
             content:
-              'You triage university dorm maintenance issues. Reply with strictly valid JSON matching {"category":"electrical|plumbing|furniture|internet|other","priority":"low|medium|high|urgent","reason":"short explanation"}. Mark active water leaks, electrical sparks, burning smells, or safety hazards as urgent.',
+              'You triage university dorm maintenance issues. Reply with strictly valid JSON matching {"category":"electrical|plumbing|furniture|internet|other","priority":"low|medium|high|urgent","reason":"short explanation under 200 characters"}. Mark active water leaks, electrical sparks, burning smells, or safety hazards as urgent.',
           },
           {
             role: 'user',
@@ -141,7 +145,19 @@ async function callExternalLlm(
       throw new TriageUnavailableError();
     }
 
-    const parsedJson: unknown = JSON.parse(extractJsonText(rawContent));
+    const parsedJson = JSON.parse(extractJsonText(rawContent)) as Record<
+      string,
+      unknown
+    >;
+    if (
+      typeof parsedJson === 'object' &&
+      parsedJson !== null &&
+      typeof parsedJson.reason === 'string' &&
+      parsedJson.reason.trim().length > 240
+    ) {
+      parsedJson.reason = `${parsedJson.reason.trim().slice(0, 237)}...`;
+    }
+
     const validated = triageLlmResponseSchema.safeParse(parsedJson);
     if (!validated.success) {
       throw new TriageUnavailableError();
