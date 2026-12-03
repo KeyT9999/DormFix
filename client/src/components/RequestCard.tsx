@@ -9,6 +9,7 @@ import {
 interface RequestCardProps {
   request: MaintenanceRequest;
   isEditing: boolean;
+  canModify: boolean;
   onEdit: (request: MaintenanceRequest) => void;
   onStatusChange: (id: number, status: RequestStatus) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
@@ -34,6 +35,7 @@ function formatDate(iso: string): string {
 export function RequestCard({
   request,
   isEditing,
+  canModify,
   onEdit,
   onStatusChange,
   onDelete,
@@ -87,61 +89,71 @@ export function RequestCard({
       </div>
 
       <div className="card-footer">
-        <label className="status-control">
-          <span className="sr-only">Update status for {request.title}</span>
-          <select
-            value={request.status}
-            disabled={busy}
-            onChange={(e) => handleStatusSelect(e.target.value as RequestStatus)}
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                Status: {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="card-buttons">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={busy}
-            onClick={() => onEdit(request)}
-          >
-            Edit
-          </button>
-
-          {confirmingDelete ? (
-            <>
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
+        {canModify ? (
+          <>
+            <label className="status-control">
+              <span className="sr-only">Update status for {request.title}</span>
+              <select
+                value={request.status}
                 disabled={busy}
-                onClick={handleConfirmDelete}
+                onChange={(e) =>
+                  handleStatusSelect(e.target.value as RequestStatus)
+                }
               >
-                Confirm
-              </button>
+                {STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    Status: {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="card-buttons">
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 disabled={busy}
-                onClick={() => setConfirmingDelete(false)}
+                onClick={() => onEdit(request)}
               >
-                Cancel
+                Edit
               </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-danger-outline btn-sm"
-              disabled={busy}
-              onClick={() => setConfirmingDelete(true)}
-            >
-              Delete
-            </button>
-          )}
-        </div>
+
+              {confirmingDelete ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    disabled={busy}
+                    onClick={handleConfirmDelete}
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={busy}
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-danger-outline btn-sm"
+                  disabled={busy}
+                  onClick={() => setConfirmingDelete(true)}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <span className="readonly-note">
+            Read-only — only the owner or Dorm Staff can edit or delete
+          </span>
+        )}
       </div>
     </article>
   );

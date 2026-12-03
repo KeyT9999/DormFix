@@ -18,6 +18,7 @@ export interface MaintenanceRequest {
   priority: RequestPriority;
   status: RequestStatus;
   reporter: string;
+  ownerId: number | null;
   createdAt: string;
   updatedAt: string;
 }

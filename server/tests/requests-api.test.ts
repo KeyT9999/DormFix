@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+process.env.AUTH_SECRET ??= 'test-only-auth-secret-minimum-32-characters';
 
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
@@ -15,6 +16,8 @@ import { prisma } from '../src/lib/prisma.js';
 describe('Requests CRUD API', () => {
   let baseUrl = '';
   let server: ReturnType<ReturnType<typeof createApp>['listen']>;
+  let authToken = '';
+  let testUserId = 0;
   const createdIds: number[] = [];
 
   before(async () => {
@@ -26,11 +29,32 @@ describe('Requests CRUD API', () => {
         resolve();
       });
     });
+
+    const uniqueEmail = `crud-${Date.now()}@fpt.edu.vn`;
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Lan Nguyen',
+        email: uniqueEmail,
+        password: 'password123',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+    const regBody = (await regRes.json()) as {
+      token: string;
+      user: { id: number };
+    };
+    authToken = regBody.token;
+    testUserId = regBody.user.id;
   });
 
   after(async () => {
     if (createdIds.length > 0) {
       await prisma.request.deleteMany({ where: { id: { in: createdIds } } });
+    }
+    if (testUserId > 0) {
+      await prisma.user.deleteMany({ where: { id: testUserId } });
     }
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));
@@ -38,10 +62,32 @@ describe('Requests CRUD API', () => {
     await prisma.$disconnect();
   });
 
-  it('rejects empty title with HTTP 400 and { error }', async () => {
+  it('rejects unauthenticated POST with HTTP 401', async () => {
     const res = await fetch(`${baseUrl}/api/requests`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Broken fan',
+        description: 'Ceiling fan not spinning',
+        room: 'A-304',
+        category: 'electrical',
+        priority: 'medium',
+        reporter: 'Lan',
+      }),
+    });
+
+    assert.equal(res.status, 401);
+    const body = (await res.json()) as { error: string };
+    assert.equal(body.error, 'Authentication required');
+  });
+
+  it('rejects empty title with HTTP 400 and { error }', async () => {
+    const res = await fetch(`${baseUrl}/api/requests`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
       body: JSON.stringify({
         title: '   ',
         description: 'AC leaking water',
@@ -57,18 +103,21 @@ describe('Requests CRUD API', () => {
     assert.equal(body.error, 'Title is required');
   });
 
-  it('creates, reads, lists, updates, and deletes a Request', async () => {
+  it('creates, reads, lists, updates, and deletes a Request as owner', async () => {
     // 1. CREATE
     const createRes = await fetch(`${baseUrl}/api/requests`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
       body: JSON.stringify({
         title: 'Leaking air conditioner',
         description: 'Water dripping onto study desk since last night.',
         room: 'A-304',
         category: 'plumbing',
         priority: 'high',
-        reporter: 'Lan',
+        reporter: 'Lan Nguyen',
       }),
     });
 
@@ -78,11 +127,13 @@ describe('Requests CRUD API', () => {
       title: string;
       status: string;
       room: string;
+      ownerId: number;
     };
     createdIds.push(created.id);
     assert.equal(created.title, 'Leaking air conditioner');
     assert.equal(created.status, 'open');
     assert.equal(created.room, 'A-304');
+    assert.equal(created.ownerId, testUserId);
 
     // 2. LIST
     const listRes = await fetch(`${baseUrl}/api/requests`);
@@ -99,7 +150,10 @@ describe('Requests CRUD API', () => {
     // 4. UPDATE
     const putRes = await fetch(`${baseUrl}/api/requests/${created.id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
       body: JSON.stringify({
         status: 'in_progress',
         priority: 'urgent',
@@ -116,6 +170,7 @@ describe('Requests CRUD API', () => {
     // 5. DELETE
     const delRes = await fetch(`${baseUrl}/api/requests/${created.id}`, {
       method: 'DELETE',
+      headers: { Authorization: `Bearer ${authToken}` },
     });
     assert.equal(delRes.status, 204);
 
