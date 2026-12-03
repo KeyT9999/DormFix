@@ -8,6 +8,7 @@ import {
   createRequest,
   deleteRequest,
   fetchRequests,
+  fetchRequestSummary,
   suggestTriage,
   updateRequest,
 } from '../api/requests-api';
@@ -25,12 +26,22 @@ import type {
   CreateRequestPayload,
   MaintenanceRequest,
   RequestStatus,
+  RequestSummary,
   UpdateRequestPayload,
 } from '../types/request';
+
+const EMPTY_SUMMARY: RequestSummary = {
+  open: 0,
+  inProgress: 0,
+  resolved: 0,
+  urgent: 0,
+  total: 0,
+};
 
 export function RequestsPage() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
+  const [summary, setSummary] = useState<RequestSummary>(EMPTY_SUMMARY);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,15 +85,27 @@ export function RequestsPage() {
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
 
+  const loadSummary = useCallback(async () => {
+    try {
+      const data = await fetchRequestSummary();
+      setSummary(data);
+    } catch {
+      // Keep previous summary if transient refresh fails
+    }
+  }, []);
+
   const loadRequests = useCallback(async () => {
     setLoading(true);
     setListError(null);
     try {
-      const data = await fetchRequests({
-        status: filter === 'all' ? undefined : filter,
-        category: categoryFilter === 'all' ? undefined : categoryFilter,
-        q: debouncedQuery || undefined,
-      });
+      const [data] = await Promise.all([
+        fetchRequests({
+          status: filter === 'all' ? undefined : filter,
+          category: categoryFilter === 'all' ? undefined : categoryFilter,
+          q: debouncedQuery || undefined,
+        }),
+        loadSummary(),
+      ]);
       setRequests(data);
     } catch (err) {
       setListError(
@@ -91,7 +114,7 @@ export function RequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, categoryFilter, debouncedQuery]);
+  }, [filter, categoryFilter, debouncedQuery, loadSummary]);
 
   useEffect(() => {
     void loadRequests();
@@ -154,6 +177,7 @@ export function RequestsPage() {
     try {
       await deleteRequest(id);
       setRequests((prev) => prev.filter((item) => item.id !== id));
+      await loadSummary();
       if (editingRequest?.id === id) {
         setEditingRequest(null);
       }
@@ -176,7 +200,7 @@ export function RequestsPage() {
         Skip to maintenance board
       </a>
 
-      <DashboardHero requests={requests} />
+      <DashboardHero summary={summary} />
 
       <AuthPanel
         currentUser={currentUser}
@@ -187,6 +211,7 @@ export function RequestsPage() {
       <main id="main-content" className="layout-grid">
         <RequestForm
           editingRequest={editingRequest}
+          existingRequests={requests}
           defaultReporter={currentUser?.name ?? ''}
           isAuthenticated={Boolean(currentUser)}
           submitting={submitting}

@@ -36,6 +36,33 @@ export async function listRequests(
   );
 }
 
+export interface RequestSummary {
+  open: number;
+  inProgress: number;
+  resolved: number;
+  urgent: number;
+  total: number;
+}
+
+export async function getRequestSummary(): Promise<RequestSummary> {
+  const [open, inProgress, resolved, urgent] = await Promise.all([
+    prisma.request.count({ where: { status: 'open' } }),
+    prisma.request.count({ where: { status: 'in_progress' } }),
+    prisma.request.count({ where: { status: 'resolved' } }),
+    prisma.request.count({
+      where: { priority: 'urgent', status: { not: 'resolved' } },
+    }),
+  ]);
+
+  return {
+    open,
+    inProgress,
+    resolved,
+    urgent,
+    total: open + inProgress + resolved,
+  };
+}
+
 export async function getRequestById(
   id: number,
 ): Promise<MaintenanceRequest | null> {

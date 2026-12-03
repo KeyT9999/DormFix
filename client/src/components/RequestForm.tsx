@@ -14,6 +14,7 @@ import {
 
 interface RequestFormProps {
   editingRequest: MaintenanceRequest | null;
+  existingRequests?: MaintenanceRequest[];
   defaultReporter?: string;
   isAuthenticated: boolean;
   submitting: boolean;
@@ -26,6 +27,7 @@ interface RequestFormProps {
 
 export function RequestForm({
   editingRequest,
+  existingRequests = [],
   defaultReporter = '',
   isAuthenticated,
   submitting,
@@ -199,6 +201,15 @@ export function RequestForm({
   }
 
   const displayedError = validationError ?? serverError;
+  const normalizedRoom = room.trim().toLowerCase();
+  const duplicateRoomRequests =
+    !editingRequest && normalizedRoom.length >= 2
+      ? existingRequests.filter(
+          (item) =>
+            item.status !== 'resolved' &&
+            item.room.trim().toLowerCase() === normalizedRoom,
+        )
+      : [];
 
   return (
     <section className="panel form-panel" aria-label="Maintenance request form">
@@ -262,6 +273,18 @@ export function RequestForm({
             />
           </div>
         </div>
+
+        {duplicateRoomRequests.length > 0 && (
+          <p className="triage-notice triage-warning" role="status">
+            Room {room.trim()} already has {duplicateRoomRequests.length} active{' '}
+            {duplicateRoomRequests.length === 1 ? 'request' : 'requests'}:{' '}
+            {duplicateRoomRequests
+              .slice(0, 2)
+              .map((item) => `"${item.title}"`)
+              .join(', ')}
+            . Please check before submitting a duplicate.
+          </p>
+        )}
 
         <div className={editingRequest ? 'form-row-3' : 'form-row-2'}>
           <div className="field">

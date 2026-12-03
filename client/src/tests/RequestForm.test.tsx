@@ -173,4 +173,41 @@ describe('RequestForm', () => {
       description: 'Water is leaking rapidly from the ceiling above my desk',
     });
   });
+
+  it('US-06: shows non-blocking duplicate room warning when an active request exists for the same room', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <RequestForm
+        editingRequest={null}
+        existingRequests={[
+          {
+            id: 1,
+            title: 'Leaking air conditioner',
+            description: 'Dripping',
+            room: 'A-304',
+            category: 'plumbing',
+            priority: 'high',
+            status: 'open',
+            reporter: 'Minh',
+            ownerId: 2,
+            createdAt: '2026-12-03T01:00:00.000Z',
+            updatedAt: '2026-12-03T01:00:00.000Z',
+          },
+        ]}
+        defaultReporter="Lan"
+        isAuthenticated={true}
+        submitting={false}
+        serverError={null}
+        onCreate={vi.fn()}
+        onUpdate={vi.fn()}
+        onCancelEdit={vi.fn()}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/room/i), 'a-304');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Room a-304 already has 1 active request: "Leaking air conditioner"/i,
+    );
+  });
 });

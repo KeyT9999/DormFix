@@ -43,6 +43,14 @@ export interface TriageSuggestion {
   source: 'llm' | 'heuristic';
 }
 
+export interface RequestSummary {
+  open: number;
+  inProgress: number;
+  resolved: number;
+  urgent: number;
+  total: number;
+}
+
 export const CATEGORY_OPTIONS: ReadonlyArray<{
   value: RequestCategory;
   label: string;
