@@ -8,6 +8,7 @@ import {
   createRequest,
   deleteRequest,
   fetchRequests,
+  fetchRequestSummary,
   suggestTriage,
   updateRequest,
 } from '../api/requests-api';
@@ -25,12 +26,23 @@ import type {
   CreateRequestPayload,
   MaintenanceRequest,
   RequestStatus,
+  RequestSummary,
   UpdateRequestPayload,
 } from '../types/request';
+
+const EMPTY_SUMMARY: RequestSummary = {
+  open: 0,
+  inProgress: 0,
+  resolved: 0,
+  urgent: 0,
+  total: 0,
+};
 
 export function RequestsPage() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
+  const [allRequests, setAllRequests] = useState<MaintenanceRequest[]>([]);
+  const [summary, setSummary] = useState<RequestSummary>(EMPTY_SUMMARY);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,6 +86,23 @@ export function RequestsPage() {
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
 
+  const loadGlobalMetadata = useCallback(async () => {
+    try {
+      const [summaryData, unfiltered] = await Promise.all([
+        fetchRequestSummary(),
+        fetchRequests(),
+      ]);
+      setSummary(summaryData);
+      setAllRequests(unfiltered);
+    } catch {
+      // Keep previous global metadata if transient refresh fails
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadGlobalMetadata();
+  }, [loadGlobalMetadata]);
+
   const loadRequests = useCallback(async () => {
     setLoading(true);
     setListError(null);
@@ -93,6 +122,10 @@ export function RequestsPage() {
     }
   }, [filter, categoryFilter, debouncedQuery]);
 
+  const refreshBoard = useCallback(async () => {
+    await Promise.all([loadRequests(), loadGlobalMetadata()]);
+  }, [loadRequests, loadGlobalMetadata]);
+
   useEffect(() => {
     void loadRequests();
   }, [loadRequests]);
@@ -102,7 +135,7 @@ export function RequestsPage() {
     setFormError(null);
     try {
       await createRequest(payload);
-      await loadRequests();
+      await refreshBoard();
       return true;
     } catch (err) {
       setFormError(
@@ -122,7 +155,7 @@ export function RequestsPage() {
     setFormError(null);
     try {
       await updateRequest(id, payload);
-      await loadRequests();
+      await refreshBoard();
       return true;
     } catch (err) {
       setFormError(
@@ -138,7 +171,7 @@ export function RequestsPage() {
     setListError(null);
     try {
       const updated = await updateRequest(id, { status });
-      await loadRequests();
+      await refreshBoard();
       if (editingRequest?.id === id) {
         setEditingRequest(updated);
       }
@@ -154,6 +187,7 @@ export function RequestsPage() {
     try {
       await deleteRequest(id);
       setRequests((prev) => prev.filter((item) => item.id !== id));
+      await loadGlobalMetadata();
       if (editingRequest?.id === id) {
         setEditingRequest(null);
       }
@@ -176,7 +210,7 @@ export function RequestsPage() {
         Skip to maintenance board
       </a>
 
-      <DashboardHero requests={requests} />
+      <DashboardHero summary={summary} />
 
       <AuthPanel
         currentUser={currentUser}
@@ -187,6 +221,7 @@ export function RequestsPage() {
       <main id="main-content" className="layout-grid">
         <RequestForm
           editingRequest={editingRequest}
+          existingRequests={allRequests}
           defaultReporter={currentUser?.name ?? ''}
           isAuthenticated={Boolean(currentUser)}
           submitting={submitting}
@@ -253,7 +288,7 @@ export function RequestsPage() {
                   }}
                   onStatusChange={handleQuickStatus}
                   onDelete={handleDelete}
-                  onNotesChanged={loadRequests}
+                  onNotesChanged={refreshBoard}
                 />
               ))}
             </div>

@@ -34,6 +34,14 @@
 - **What was wrong / what I changed:** Made sure `server/src/app.ts` never reflects stack traces or internal errors to clients and strips `X-Powered-By`.
 - **What I learned:** Hidden HTML comments in READMEs or GitHub issues can hijack coding agents in auto-accept mode — human review and read-only subagents are essential defenses.
 
+### 2026-12-03 – Lab 08: MVP Feedback Closure (#9, #10) & UX Review
+- **Goal:** Close the remaining Session 6 `mvp-feedback` issues (#9 global KPIs, #10 US-06 duplicate room warning) and verify UX clarity with overflow copy.
+- **Key prompt(s):** *"Update RequestForm.tsx duplicate warning to show 'and N more' when 3+ active requests match a room, and update docs/review-comparison.md."*
+- **What the agent did:** Added `"and ${duplicateRoomRequests.length - 2} more"` overflow copy, documented human UX findings (`A 304` vs `A-304` room normalization) in `docs/review-comparison.md`, and closed Issues #9 & #10 via PR #13.
+- **What I checked:** Verified US-06 warning renders cleanly with 1, 2, and 3+ matching active tickets while ignoring `resolved` tickets.
+- **What was wrong / what I changed:** Added human review feedback noting `README.md` endpoint documentation and Vietnamese dorm room-code variants that AI review missed.
+- **What I learned:** Human reviewers catch product/user-context nuances that static diffs alone cannot tell an AI reviewer.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

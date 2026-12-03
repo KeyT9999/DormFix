@@ -21,6 +21,7 @@ import {
   createRequest,
   deleteRequest,
   getRequestById,
+  getRequestSummary,
   listRequests,
   updateRequest,
 } from '../services/request-service.js';
@@ -46,6 +47,15 @@ requestsRouter.get('/', async (req, res, next) => {
 
     const items = await listRequests(queryResult.data);
     res.json(items);
+  } catch (err) {
+    next(err);
+  }
+});
+
+requestsRouter.get('/summary', async (_req, res, next) => {
+  try {
+    const summary = await getRequestSummary();
+    res.json(summary);
   } catch (err) {
     next(err);
   }

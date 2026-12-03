@@ -36,6 +36,45 @@ export async function listRequests(
   );
 }
 
+export interface RequestSummary {
+  open: number;
+  inProgress: number;
+  resolved: number;
+  urgent: number;
+  total: number;
+}
+
+export async function getRequestSummary(): Promise<RequestSummary> {
+  const grouped = await prisma.request.groupBy({
+    by: ['status', 'priority'],
+    _count: { _all: true },
+  });
+
+  let open = 0;
+  let inProgress = 0;
+  let resolved = 0;
+  let urgent = 0;
+
+  for (const row of grouped) {
+    const count = row._count._all;
+    if (row.status === 'open') open += count;
+    else if (row.status === 'in_progress') inProgress += count;
+    else if (row.status === 'resolved') resolved += count;
+
+    if (row.priority === 'urgent' && row.status !== 'resolved') {
+      urgent += count;
+    }
+  }
+
+  return {
+    open,
+    inProgress,
+    resolved,
+    urgent,
+    total: open + inProgress + resolved,
+  };
+}
+
 export async function getRequestById(
   id: number,
 ): Promise<MaintenanceRequest | null> {

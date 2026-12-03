@@ -34,6 +34,14 @@
 - **What was wrong / what I changed:** Migrated Zod v3 `required_error`/`errorMap` syntax cleanly to Zod v4 `{ error }` options across all 4 schema files without weakening a single validation assertion.
 - **What I learned:** Real security hardening fixes root causes (server-side invite validation, protocol checks, rate limits) and locks them in with regression tests + CI SAST.
 
+### 2026-12-03 – Lab 08: Human vs. AI Code Review & 5-Bug Hunt
+- **Goal:** Compare Human vs. AI code review empirically on PR #13 (`GET /api/requests/summary` + US-06 duplicate room warning) and solve all 5 seeded bugs in `Instructor/demos/bug-hunt/` test-first.
+- **Key prompt(s):** *"Review git diff main...HEAD against Issues #9 and #10 using categories [correctness, security, performance, readability, tests, api-design, ux, docs]. Only report confident issues."*
+- **What the agent did:** Produced 8 valid categorized findings on PR #13 (including `existingRequests` filter coupling and `4x count()` → `groupBy()`), fixed 6 priority findings in follow-up commits, and verified 8/8 tests green on all 5 Bug Hunt bugs.
+- **What I checked:** Verified `docs/review-comparison.md` counts match actual PR #13 comments, ran `npm test` (`37/37`) + `npm run test:e2e` (`3/3`), and verified Bug 5 in `bug-hunt-solved/` needed deep array isolation (not just shallow `Object.assign({}, DEFAULT_TASK)`).
+- **What was wrong / what I changed:** Fixed `RequestsPage.tsx` to maintain unfiltered `allRequests` for US-06 duplicate warnings and decoupled `loadGlobalMetadata()` from filter changes.
+- **What I learned:** AI excels at mechanical query/test-gap catches, while humans remain essential for real-user domain UX and scope trade-offs.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

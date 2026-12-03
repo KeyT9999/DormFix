@@ -1,19 +1,10 @@
-import type { MaintenanceRequest } from '../types/request';
+import type { RequestSummary } from '../types/request';
 
 interface DashboardHeroProps {
-  requests: MaintenanceRequest[];
+  summary: RequestSummary;
 }
 
-export function DashboardHero({ requests }: DashboardHeroProps) {
-  const openCount = requests.filter((r) => r.status === 'open').length;
-  const inProgressCount = requests.filter(
-    (r) => r.status === 'in_progress',
-  ).length;
-  const resolvedCount = requests.filter((r) => r.status === 'resolved').length;
-  const urgentCount = requests.filter(
-    (r) => r.priority === 'urgent' && r.status !== 'resolved',
-  ).length;
-
+export function DashboardHero({ summary }: DashboardHeroProps) {
   return (
     <header className="page-header">
       <div className="hero-brand">
@@ -28,19 +19,19 @@ export function DashboardHero({ requests }: DashboardHeroProps) {
       <dl className="stats-grid" aria-label="Request status summary">
         <div className="stat-card stat-open">
           <dt>Open</dt>
-          <dd>{openCount}</dd>
+          <dd>{summary.open}</dd>
         </div>
         <div className="stat-card stat-progress">
           <dt>In Progress</dt>
-          <dd>{inProgressCount}</dd>
+          <dd>{summary.inProgress}</dd>
         </div>
         <div className="stat-card stat-resolved">
           <dt>Resolved</dt>
-          <dd>{resolvedCount}</dd>
+          <dd>{summary.resolved}</dd>
         </div>
         <div className="stat-card stat-urgent">
           <dt>Urgent</dt>
-          <dd>{urgentCount}</dd>
+          <dd>{summary.urgent}</dd>
         </div>
       </dl>
     </header>
