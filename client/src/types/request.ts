@@ -36,6 +36,13 @@ export interface UpdateRequestPayload extends Partial<CreateRequestPayload> {
   status?: RequestStatus;
 }
 
+export interface TriageSuggestion {
+  category: RequestCategory;
+  priority: RequestPriority;
+  reason: string;
+  source: 'llm' | 'heuristic';
+}
+
 export const CATEGORY_OPTIONS: ReadonlyArray<{
   value: RequestCategory;
   label: string;

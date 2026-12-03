@@ -80,4 +80,97 @@ describe('RequestForm', () => {
       description: 'Lamp flickers continuously',
     });
   });
+
+  it('US-05 AC1: fills category and priority when Suggest Category & Priority succeeds', async () => {
+    const user = userEvent.setup();
+    const onSuggestTriage = vi.fn().mockResolvedValue({
+      category: 'plumbing',
+      priority: 'urgent',
+      reason: 'Detected urgent water leak hazard.',
+      source: 'llm',
+    });
+
+    render(
+      <RequestForm
+        editingRequest={null}
+        defaultReporter="Lan"
+        isAuthenticated={true}
+        submitting={false}
+        serverError={null}
+        onCreate={vi.fn()}
+        onUpdate={vi.fn()}
+        onSuggestTriage={onSuggestTriage}
+        onCancelEdit={vi.fn()}
+      />,
+    );
+
+    await user.type(
+      screen.getByLabelText(/description/i),
+      'Water is leaking rapidly from the ceiling above my desk',
+    );
+    await user.click(
+      screen.getByRole('button', { name: /suggest category & priority/i }),
+    );
+
+    expect(onSuggestTriage).toHaveBeenCalledWith(
+      'Water is leaking rapidly from the ceiling above my desk',
+    );
+    expect(screen.getByLabelText(/^category$/i)).toHaveValue('plumbing');
+    expect(screen.getByLabelText(/^priority$/i)).toHaveValue('urgent');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /plumbing & ac · urgent/i,
+    );
+  });
+
+  it('US-05 AC2: shows non-blocking message when auto-triage fails and still allows manual submission', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn().mockResolvedValue(true);
+    const onSuggestTriage = vi
+      .fn()
+      .mockRejectedValue(
+        new Error('Auto-triage unavailable; please choose manually'),
+      );
+
+    render(
+      <RequestForm
+        editingRequest={null}
+        defaultReporter="Lan"
+        isAuthenticated={true}
+        submitting={false}
+        serverError={null}
+        onCreate={onCreate}
+        onUpdate={vi.fn()}
+        onSuggestTriage={onSuggestTriage}
+        onCancelEdit={vi.fn()}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/title/i), 'Ceiling water leak');
+    await user.type(screen.getByLabelText(/room/i), 'A-304');
+    await user.type(
+      screen.getByLabelText(/description/i),
+      'Water is leaking rapidly from the ceiling above my desk',
+    );
+    await user.click(
+      screen.getByRole('button', { name: /suggest category & priority/i }),
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Auto-triage unavailable; please choose manually',
+    );
+
+    // User can still choose manually and submit normally
+    await user.selectOptions(screen.getByLabelText(/^category$/i), 'plumbing');
+    await user.selectOptions(screen.getByLabelText(/^priority$/i), 'urgent');
+    await user.click(screen.getByRole('button', { name: /submit request/i }));
+
+    expect(onCreate).toHaveBeenCalledWith({
+      title: 'Ceiling water leak',
+      room: 'A-304',
+      reporter: 'Lan',
+      category: 'plumbing',
+      priority: 'urgent',
+      description: 'Water is leaking rapidly from the ceiling above my desk',
+    });
+  });
 });

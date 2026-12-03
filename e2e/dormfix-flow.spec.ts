@@ -27,14 +27,21 @@ test('main user flow: register, validate empty title, create, reload, search, ed
   await page.getByRole('button', { name: 'Submit Request' }).click();
   await expect(page.getByRole('alert')).toHaveText('Title is required');
 
-  // 3. Create a valid maintenance request
+  // 3. Create a valid maintenance request using US-05 AI triage suggestion
   await page.getByLabel('Title *').fill(initialTitle);
   await page.getByLabel('Room *').fill(roomCode);
-  await page.getByLabel('Category', { exact: true }).selectOption('plumbing');
-  await page.getByLabel('Priority', { exact: true }).selectOption('high');
   await page
     .getByLabel('Description *')
-    .fill('Water leaks under the bathroom sink.');
+    .fill('Water is leaking rapidly from the ceiling above my desk.');
+  await page
+    .getByRole('button', { name: 'Suggest Category & Priority' })
+    .click();
+  await expect(page.getByLabel('Category', { exact: true })).toHaveValue(
+    'plumbing',
+  );
+  await expect(page.getByLabel('Priority', { exact: true })).toHaveValue(
+    'urgent',
+  );
   await page.getByRole('button', { name: 'Submit Request' }).click();
 
   await expect(

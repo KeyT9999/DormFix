@@ -11,6 +11,7 @@ import {
   requestQuerySchema,
   updateRequestSchema,
 } from '../schemas/request-schema.js';
+import { triageRequestSchema } from '../schemas/triage-schema.js';
 import {
   addStaffComment,
   listCommentsByRequestId,
@@ -22,6 +23,10 @@ import {
   listRequests,
   updateRequest,
 } from '../services/request-service.js';
+import {
+  TriageUnavailableError,
+  triageRequestDescription,
+} from '../services/triage-service.js';
 
 export const requestsRouter = Router();
 
@@ -39,6 +44,31 @@ requestsRouter.get('/', async (req, res, next) => {
     next(err);
   }
 });
+
+requestsRouter.post(
+  '/triage',
+  requireAuth,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const parsed = triageRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: formatZodError(parsed.error) });
+        return;
+      }
+
+      const suggestion = await triageRequestDescription(
+        parsed.data.description,
+      );
+      res.json(suggestion);
+    } catch (err) {
+      if (err instanceof TriageUnavailableError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
+      next(err);
+    }
+  },
+);
 
 requestsRouter.get('/:id', async (req, res, next) => {
   try {

@@ -3,6 +3,7 @@ import type {
   MaintenanceRequest,
   RequestCategory,
   RequestStatus,
+  TriageSuggestion,
   UpdateRequestPayload,
 } from '../types/request';
 
@@ -98,4 +99,18 @@ export async function deleteRequest(id: number): Promise<void> {
   if (!res.ok) {
     throw new Error(await parseError(res));
   }
+}
+
+export async function suggestTriage(
+  description: string,
+): Promise<TriageSuggestion> {
+  const res = await fetch('/api/requests/triage', {
+    method: 'POST',
+    headers: buildAuthHeaders(true),
+    body: JSON.stringify({ description }),
+  });
+  if (!res.ok) {
+    throw new Error(await parseError(res));
+  }
+  return (await res.json()) as TriageSuggestion;
 }
