@@ -5,7 +5,7 @@
 ## 1. Scans run
 | Tool | Command | Date | # findings (before fixes) |
 |------|---------|------|---------------------------|
-| Semgrep (SAST in CI) | `semgrep scan --config auto --error` (`.github/workflows/ci.yml` `security` job) | 2026-12-03 | Automated on PR #12 & `main` |
+| Semgrep (SAST in CI) | `semgrep scan --config auto --error` (`.github/workflows/ci.yml` `security` job) | 2026-12-03 | 3 blocking findings on initial scan (`ci.yml` mutable action tags) · **0 findings after Fix 5** (261 rules across 75 files) |
 | npm audit | `npm audit` & `npm audit --omit=dev` | 2026-12-03 | 8 total (1 production HIGH: `zod < 4.6.6`; 7 dev/CLI-only in `prisma` CLI & `vitest`) |
 | Manual / AI security review + Git history check | Custom OWASP review prompt + `git grep dangerouslySetInnerHTML` + `git log -p` secret scan | 2026-12-03 | 4 real application findings (1 HIGH, 3 MED) |
 
@@ -27,6 +27,7 @@
 | Manual / AI review | No rate limiting on `/api/auth/*` and `/api/requests/triage` (brute-force & LLM quota exhaustion) | `server/src/app.ts:24`, `server/src/routes/requests-route.ts:52` | **Yes** | **M** | **Fix now (Fix 3)** |
 | `npm audit` | `zod < 4.6.6` memory exhaustion on oversized constrained collections (`GHSA-mrhx-c7xc-m3w5`) | `server/package.json:22` | **Yes** | **H** | **Fix now (Fix 4a)** — upgraded to `zod@^4.6.7` |
 | Manual / AI review | `LLM_API_URL` allowed plain `http://` scheme, risking cleartext `LLM_API_KEY` transmission | `server/src/services/triage-service.ts:103` | **Yes** | **M** | **Fix now (Fix 4b)** — enforce `https:` protocol |
+| Semgrep (`yaml.github-actions.security.github-actions-mutable-action-tag`) | GitHub Actions workflow uses mutable `@v4` tags instead of immutable 40-char commit SHAs (supply-chain risk) | `.github/workflows/ci.yml:11,12,29` | **Yes** | **M** | **Fix now (Fix 5)** — pinned full commit SHAs |
 | `npm audit` | `deepmerge-ts < 8.0.0` & `effect <= 3.22.0` inside `@prisma/config` (`prisma` CLI 6.19.3) | `server/package.json` (`devDependencies`) | **Not exploitable at runtime (dev CLI only)** | L (effective) | **Ignore for MVP** — `prisma` CLI only runs locally/at build time on our own `schema.prisma`, never processes untrusted user input in Express; upgrading to Prisma 7 is a breaking major rewrite tracked for post-course. |
 | `npm audit` | `tinypool <= 2.1.1` & `@vitest/mocker` inside `vitest` (`devDependencies`) | `server/package.json`, `client/package.json` | **Not exploitable at runtime (test runner only)** | L (effective) | **Ignore for MVP** — `vitest` never ships in production bundles or serves HTTP traffic; upgrading to Vitest 5 requires Vite 7 migration. |
 
@@ -93,6 +94,20 @@
 + if (parsedUrl.protocol !== 'https:') throw new TriageUnavailableError();
 ```
 - **Re-scan / test result:** Re-running `npm audit --omit=dev` confirmed `zod` advisory is completely resolved; `server/tests/security.test.ts` confirms `http://` LLM URLs are rejected (`503`).
+
+### Fix 5 – Pin GitHub Actions to Full 40-Character Commit SHAs (Semgrep Finding, MED)
+- **File / lines:** `.github/workflows/ci.yml:11,12,29`
+- **Rule / category:** `yaml.github-actions.security.github-actions-mutable-action-tag` (CI/CD Supply-Chain Security)
+- **Risk:** Mutable tags like `@v4` can be repointed if an upstream action repository is compromised, executing arbitrary code inside CI with repository tokens.
+- **Change (before → after):**
+```diff
+- - uses: actions/checkout@v4
+- - uses: actions/setup-node@v4
++ - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
++ - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+```
+- **Why this fixes the root cause:** Full commit SHAs are cryptographically immutable in Git, preventing silent upstream tag repointing without suppressing Semgrep rules.
+- **Re-scan result:** Re-running Semgrep CI (`261 rules on 75 files`) dropped findings from **3 blocking → 0 findings (GREEN)**!
 
 ---
 
