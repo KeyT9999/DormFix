@@ -3,6 +3,7 @@ import {
   requireAuth,
   type AuthenticatedRequest,
 } from '../middleware/auth-middleware.js';
+import { createCommentSchema } from '../schemas/comment-schema.js';
 import {
   createRequestSchema,
   formatZodError,
@@ -10,6 +11,10 @@ import {
   requestQuerySchema,
   updateRequestSchema,
 } from '../schemas/request-schema.js';
+import {
+  addStaffComment,
+  listCommentsByRequestId,
+} from '../services/comment-service.js';
 import {
   createRequest,
   deleteRequest,
@@ -144,3 +149,64 @@ requestsRouter.delete('/:id', requireAuth, async (req: AuthenticatedRequest, res
     next(err);
   }
 });
+
+requestsRouter.get('/:id/comments', async (req, res, next) => {
+  try {
+    const idResult = requestIdParamSchema.safeParse(req.params.id);
+    if (!idResult.success) {
+      res.status(400).json({ error: formatZodError(idResult.error) });
+      return;
+    }
+
+    const comments = await listCommentsByRequestId(idResult.data);
+    if (!comments) {
+      res.status(404).json({ error: 'Request not found' });
+      return;
+    }
+
+    res.json(comments);
+  } catch (err) {
+    next(err);
+  }
+});
+
+requestsRouter.post(
+  '/:id/comments',
+  requireAuth,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      if (req.user?.role !== 'staff') {
+        res
+          .status(403)
+          .json({ error: 'Only Dorm Staff can post resolution notes' });
+        return;
+      }
+
+      const idResult = requestIdParamSchema.safeParse(req.params.id);
+      if (!idResult.success) {
+        res.status(400).json({ error: formatZodError(idResult.error) });
+        return;
+      }
+
+      const bodyResult = createCommentSchema.safeParse(req.body);
+      if (!bodyResult.success) {
+        res.status(400).json({ error: formatZodError(bodyResult.error) });
+        return;
+      }
+
+      const created = await addStaffComment(
+        idResult.data,
+        req.user.id,
+        bodyResult.data,
+      );
+      if (!created) {
+        res.status(404).json({ error: 'Request not found' });
+        return;
+      }
+
+      res.status(201).json(created);
+    } catch (err) {
+      next(err);
+    }
+  },
+);

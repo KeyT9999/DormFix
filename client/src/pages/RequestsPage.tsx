@@ -265,12 +265,14 @@ export function RequestsPage() {
                       (currentUser.role === 'staff' ||
                         item.ownerId === currentUser.id),
                   )}
+                  isStaff={currentUser?.role === 'staff'}
                   onEdit={(req) => {
                     setEditingRequest(req);
                     setFormError(null);
                   }}
                   onStatusChange={handleQuickStatus}
                   onDelete={handleDelete}
+                  onNotesChanged={loadRequests}
                 />
               ))}
             </div>
