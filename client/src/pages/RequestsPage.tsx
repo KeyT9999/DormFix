@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  fetchCurrentUser,
+  getStoredToken,
+  setStoredToken,
+} from '../api/auth-api';
+import {
   createRequest,
   deleteRequest,
   fetchRequests,
   updateRequest,
 } from '../api/requests-api';
+import { AuthPanel } from '../components/AuthPanel';
 import { RequestCard } from '../components/RequestCard';
 import { RequestForm } from '../components/RequestForm';
+import type { AuthResponse, AuthUser } from '../types/auth';
 import {
   STATUS_OPTIONS,
   type CreateRequestPayload,
@@ -18,6 +25,7 @@ import {
 type StatusFilter = 'all' | RequestStatus;
 
 export function RequestsPage() {
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [editingRequest, setEditingRequest] =
@@ -26,6 +34,31 @@ export function RequestsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token) return;
+
+    void fetchCurrentUser(token)
+      .then((user) => setCurrentUser(user))
+      .catch(() => {
+        setStoredToken(null);
+        setCurrentUser(null);
+      });
+  }, []);
+
+  function handleAuthenticated(result: AuthResponse) {
+    setStoredToken(result.token);
+    setCurrentUser(result.user);
+    setFormError(null);
+    setListError(null);
+  }
+
+  function handleSignOut() {
+    setStoredToken(null);
+    setCurrentUser(null);
+    setEditingRequest(null);
+  }
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
@@ -152,9 +185,17 @@ export function RequestsPage() {
         </div>
       </header>
 
+      <AuthPanel
+        currentUser={currentUser}
+        onAuthenticated={handleAuthenticated}
+        onSignOut={handleSignOut}
+      />
+
       <main className="layout-grid">
         <RequestForm
           editingRequest={editingRequest}
+          defaultReporter={currentUser?.name ?? ''}
+          isAuthenticated={Boolean(currentUser)}
           submitting={submitting}
           serverError={formError}
           onCreate={handleCreate}
@@ -214,6 +255,11 @@ export function RequestsPage() {
                   key={item.id}
                   request={item}
                   isEditing={editingRequest?.id === item.id}
+                  canModify={Boolean(
+                    currentUser &&
+                      (currentUser.role === 'staff' ||
+                        item.ownerId === currentUser.id),
+                  )}
                   onEdit={(req) => {
                     setEditingRequest(req);
                     setFormError(null);

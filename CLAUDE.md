@@ -63,3 +63,6 @@ First-time setup requires copying `.env.example` to `server/.env` before running
 ## Security rules (expanded in Session 7)
 - Never commit `.env` or API keys; keep `.env.example` with placeholder values only.
 - Always use Prisma parameterized queries (no raw string-interpolated SQL).
+- Never hard-code auth secrets; always read `AUTH_SECRET` from environment variables and fail fast if unset.
+- Never return `passwordHash` in any API response; always map database users through a safe projection.
+- Enforce authentication (`401`) and resource ownership (`403 { "error": "Forbidden" }`) on the server for every mutating route.

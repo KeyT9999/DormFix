@@ -32,12 +32,26 @@ export async function fetchRequests(
   return (await res.json()) as MaintenanceRequest[];
 }
 
+import { getStoredToken } from './auth-api';
+
+function buildAuthHeaders(includeJson = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (includeJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = getStoredToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export async function createRequest(
   payload: CreateRequestPayload,
 ): Promise<MaintenanceRequest> {
   const res = await fetch('/api/requests', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(true),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -52,7 +66,7 @@ export async function updateRequest(
 ): Promise<MaintenanceRequest> {
   const res = await fetch(`/api/requests/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(true),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -64,6 +78,7 @@ export async function updateRequest(
 export async function deleteRequest(id: number): Promise<void> {
   const res = await fetch(`/api/requests/${id}`, {
     method: 'DELETE',
+    headers: buildAuthHeaders(false),
   });
   if (!res.ok) {
     throw new Error(await parseError(res));

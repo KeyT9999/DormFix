@@ -13,6 +13,8 @@ import {
 
 interface RequestFormProps {
   editingRequest: MaintenanceRequest | null;
+  defaultReporter?: string;
+  isAuthenticated: boolean;
   submitting: boolean;
   serverError: string | null;
   onCreate: (payload: CreateRequestPayload) => Promise<boolean>;
@@ -22,6 +24,8 @@ interface RequestFormProps {
 
 export function RequestForm({
   editingRequest,
+  defaultReporter = '',
+  isAuthenticated,
   submitting,
   serverError,
   onCreate,
@@ -50,14 +54,14 @@ export function RequestForm({
     } else {
       setTitle('');
       setRoom('');
-      setReporter('');
+      setReporter(defaultReporter);
       setCategory('electrical');
       setPriority('medium');
       setStatus('open');
       setDescription('');
       setValidationError(null);
     }
-  }, [editingRequest]);
+  }, [editingRequest, defaultReporter]);
 
   function validate(): string | null {
     const cleanTitle = title.trim();
@@ -121,7 +125,7 @@ export function RequestForm({
     if (ok) {
       setTitle('');
       setRoom('');
-      setReporter('');
+      setReporter(defaultReporter);
       setCategory('electrical');
       setPriority('medium');
       setDescription('');
@@ -149,6 +153,11 @@ export function RequestForm({
         )}
       </div>
 
+      {!isAuthenticated ? (
+        <p className="empty-state">
+          Sign in or register above to submit or edit maintenance requests.
+        </p>
+      ) : (
       <form className="request-form" onSubmit={handleSubmit} noValidate>
         <div className="field">
           <label htmlFor="req-title">Title *</label>
@@ -268,6 +277,7 @@ export function RequestForm({
           </button>
         </div>
       </form>
+      )}
     </section>
   );
 }
