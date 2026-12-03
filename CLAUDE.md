@@ -43,7 +43,10 @@ First-time setup requires copying `.env.example` to `server/.env` before running
 - `client/src/components/` – Reusable UI components (PascalCase)
 - `client/src/api/` – Typed `fetch` wrappers calling `/api/*` (kebab-case)
 - `client/src/types/` – Shared frontend TypeScript types (kebab-case)
-- `docs/` – `problem-statement.md`, `PRD.md`, and session reports
+- `docs/` – `problem-statement.md`, `PRD.md`, `automations.md`, and session notes
+- `.claude/commands/` – reusable slash commands (`/test-and-fix`, `/new-endpoint`)
+- `.claude/agents/` – read-only `code-reviewer` subagent
+- `.mcp.json` – project-scoped official Playwright MCP server
 
 ## Conventions
 - TypeScript `strict: true` everywhere; no `any` unless justified in a comment.
