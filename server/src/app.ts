@@ -4,6 +4,7 @@ import express, {
   type Request,
   type Response,
 } from 'express';
+import { authRouter } from './routes/auth-route.js';
 import { requestsRouter } from './routes/requests-route.js';
 
 export function createApp() {
@@ -17,6 +18,7 @@ export function createApp() {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api/auth', authRouter);
   app.use('/api/requests', requestsRouter);
 
   app.use((_req, res) => {
