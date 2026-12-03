@@ -8,18 +8,23 @@ import {
 import { RequestCard } from '../components/RequestCard';
 import { RequestForm } from '../components/RequestForm';
 import {
-  STATUS_OPTIONS,
-  type CreateRequestPayload,
-  type MaintenanceRequest,
-  type RequestStatus,
-  type UpdateRequestPayload,
+  SearchFilterBar,
+  type CategoryFilter,
+  type StatusFilter,
+} from '../components/SearchFilterBar';
+import type {
+  CreateRequestPayload,
+  MaintenanceRequest,
+  RequestStatus,
+  UpdateRequestPayload,
 } from '../types/request';
-
-type StatusFilter = 'all' | RequestStatus;
 
 export function RequestsPage() {
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [editingRequest, setEditingRequest] =
     useState<MaintenanceRequest | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,11 +32,22 @@ export function RequestsPage() {
   const [listError, setListError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
   const loadRequests = useCallback(async () => {
     setLoading(true);
     setListError(null);
     try {
-      const data = await fetchRequests();
+      const data = await fetchRequests({
+        status: filter === 'all' ? undefined : filter,
+        category: categoryFilter === 'all' ? undefined : categoryFilter,
+        q: debouncedQuery || undefined,
+      });
       setRequests(data);
     } catch (err) {
       setListError(
@@ -40,7 +56,7 @@ export function RequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filter, categoryFilter, debouncedQuery]);
 
   useEffect(() => {
     void loadRequests();
@@ -50,8 +66,8 @@ export function RequestsPage() {
     setSubmitting(true);
     setFormError(null);
     try {
-      const created = await createRequest(payload);
-      setRequests((prev) => [created, ...prev]);
+      await createRequest(payload);
+      await loadRequests();
       return true;
     } catch (err) {
       setFormError(
@@ -70,10 +86,8 @@ export function RequestsPage() {
     setSubmitting(true);
     setFormError(null);
     try {
-      const updated = await updateRequest(id, payload);
-      setRequests((prev) =>
-        prev.map((item) => (item.id === id ? updated : item)),
-      );
+      await updateRequest(id, payload);
+      await loadRequests();
       return true;
     } catch (err) {
       setFormError(
@@ -89,9 +103,7 @@ export function RequestsPage() {
     setListError(null);
     try {
       const updated = await updateRequest(id, { status });
-      setRequests((prev) =>
-        prev.map((item) => (item.id === id ? updated : item)),
-      );
+      await loadRequests();
       if (editingRequest?.id === id) {
         setEditingRequest(updated);
       }
@@ -117,10 +129,11 @@ export function RequestsPage() {
     }
   }
 
-  const visibleRequests =
-    filter === 'all'
-      ? requests
-      : requests.filter((item) => item.status === filter);
+  const visibleRequests = requests;
+  const hasActiveFilters =
+    filter !== 'all' ||
+    categoryFilter !== 'all' ||
+    debouncedQuery.trim().length > 0;
 
   const openCount = requests.filter((r) => r.status === 'open').length;
   const inProgressCount = requests.filter(
@@ -168,30 +181,22 @@ export function RequestsPage() {
         <section className="panel list-panel" aria-label="Requests list">
           <div className="panel-header list-header">
             <h2>Maintenance Requests ({visibleRequests.length})</h2>
-            <div className="filter-tabs" role="tablist" aria-label="Filter by status">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={filter === 'all'}
-                className={`filter-tab ${filter === 'all' ? 'active' : ''}`}
-                onClick={() => setFilter('all')}
-              >
-                All
-              </button>
-              {STATUS_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === opt.value}
-                  className={`filter-tab ${filter === opt.value ? 'active' : ''}`}
-                  onClick={() => setFilter(opt.value)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
           </div>
+
+          <SearchFilterBar
+            statusFilter={filter}
+            categoryFilter={categoryFilter}
+            searchQuery={searchQuery}
+            onStatusChange={setFilter}
+            onCategoryChange={setCategoryFilter}
+            onSearchChange={setSearchQuery}
+            onReset={() => {
+              setFilter('all');
+              setCategoryFilter('all');
+              setSearchQuery('');
+              setDebouncedQuery('');
+            }}
+          />
 
           {listError && (
             <p className="error-banner" role="alert">
@@ -203,9 +208,9 @@ export function RequestsPage() {
             <p className="empty-state">Loading maintenance requests...</p>
           ) : visibleRequests.length === 0 ? (
             <p className="empty-state">
-              {requests.length === 0
-                ? 'No maintenance requests yet. Submit one using the form.'
-                : 'No requests match the selected status filter.'}
+              {hasActiveFilters
+                ? 'No requests match your current search or filter.'
+                : 'No maintenance requests yet. Submit one using the form.'}
             </p>
           ) : (
             <div className="cards-stack">
