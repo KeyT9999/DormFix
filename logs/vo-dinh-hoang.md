@@ -26,6 +26,14 @@
 - **What was wrong / what I changed:** Added client-side `> 1000` char description validation in `handleSuggestTriage()` after `code-reviewer` flagged that HTTP `400` length errors were previously shown as `"Auto-triage unavailable"`.
 - **What I learned:** Non-blocking degradation is essential for AI features — an LLM outage must never prevent a resident from submitting a dorm repair ticket.
 
+### 2026-12-03 – Lab 07: Security Regression Testing & Auth UI Hardening
+- **Goal:** Verify all 4 Lab 07 security fixes with automated Vitest + Supertest regression tests and confirm the updated `AuthPanel.tsx` works smoothly in E2E tests.
+- **Key prompt(s):** *"Write server/tests/security.test.ts testing privilege escalation rejection, security headers, 413 payload limit, 429 rate limit, and http:// LLM URL rejection."*
+- **What the agent did:** Replaced the public `Role` dropdown in `AuthPanel.tsx` with an optional `Staff Invite Code` password input and wrote `server/tests/security.test.ts`.
+- **What I checked:** Ran `npm test` (`34/34` pass) and `npm run test:e2e` (`3/3` pass), confirming students register cleanly with zero extra friction while staff escalation is blocked server-side.
+- **What was wrong / what I changed:** Updated `auth-permissions.test.ts` and `comments.test.ts` to use `STAFF_INVITE_CODE` from `vitest.config.ts` instead of the removed public `role: 'staff'` parameter.
+- **What I learned:** Security tests must assert both that attacks fail (`403`, `413`, `429`) and that legitimate flows still work end-to-end.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

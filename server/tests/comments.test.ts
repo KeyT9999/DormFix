@@ -25,7 +25,7 @@ describe('US-04 Dorm Staff status updates & resolution notes (Comments)', () => 
       name: 'Minh Staff',
       email: 'minh-staff@fpt.edu.vn',
       password: 'password123',
-      role: 'staff',
+      staffInviteCode: 'test-staff-invite-code',
     });
     expect(staffReg.status).toBe(201);
     staffToken = staffReg.body.token as string;

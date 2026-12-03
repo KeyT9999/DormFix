@@ -26,6 +26,14 @@
 - **What was wrong / what I changed:** Following the `code-reviewer` subagent's `[LOW]` finding on `playwright.config.ts`, pinned `LLM_API_KEY: ''` in `webServer.env` so E2E runs remain deterministic even if a developer keeps a real API key in `server/.env`.
 - **What I learned:** Encoding our "never weaken tests" rule directly inside `/test-and-fix` turns a verbal guideline into a repeatable team safeguard.
 
+### 2026-12-03 – Lab 07: Zod v4 Upgrade & Dependency Triage
+- **Goal:** Triage `npm audit` advisories honestly, patch the production HIGH vulnerability in `zod`, and justify non-exploitable dev-only transitive advisories in `docs/security-report.md`.
+- **Key prompt(s):** *"Upgrade zod to ^4.6.7 in server/package.json, update schemas cleanly, and re-run npm audit and all tests."*
+- **What the agent did:** Upgraded `zod` from `3.24.2` to `4.6.7`, updated `request-schema.ts`, `auth-schema.ts`, `comment-schema.ts`, and `triage-schema.ts`, and documented why `prisma` CLI and `vitest` dev-only advisories are not reachable in production runtime.
+- **What I checked:** Verified `npm audit --omit=dev` no longer reports `GHSA-mrhx-c7xc-m3w5` and every existing validation message test still passes verbatim.
+- **What was wrong / what I changed:** Kept `status` enum error message explicit in `request-schema.ts` after Zod v4 upgrade so our Lab 04 Weak-Test Hunt regex (`/invalid enum value|status/i`) stayed green with a clearer user-facing message.
+- **What I learned:** Triaging dependency scans means fixing reachable production risks immediately while documenting dev-only transitive findings with concrete exploitability reasoning.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

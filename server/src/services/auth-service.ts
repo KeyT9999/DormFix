@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
   hashPassword,
@@ -50,7 +51,30 @@ function toSafeUser(user: {
   };
 }
 
+function resolveRegistrationRole(staffInviteCode?: string): UserRole {
+  if (!staffInviteCode) {
+    return 'student';
+  }
+
+  const expectedCode = process.env.STAFF_INVITE_CODE?.trim();
+  if (!expectedCode) {
+    throw new AuthServiceError('Invalid staff invite code', 403);
+  }
+
+  const providedBuf = Buffer.from(staffInviteCode, 'utf8');
+  const expectedBuf = Buffer.from(expectedCode, 'utf8');
+  if (
+    providedBuf.length !== expectedBuf.length ||
+    !crypto.timingSafeEqual(providedBuf, expectedBuf)
+  ) {
+    throw new AuthServiceError('Invalid staff invite code', 403);
+  }
+
+  return 'staff';
+}
+
 export async function registerUser(input: RegisterInput): Promise<AuthResult> {
+  const role = resolveRegistrationRole(input.staffInviteCode);
   const passwordHash = hashPassword(input.password);
 
   try {
@@ -59,7 +83,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
         email: input.email,
         passwordHash,
         name: input.name,
-        role: input.role,
+        role,
       },
     });
 

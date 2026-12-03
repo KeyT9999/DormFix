@@ -26,6 +26,14 @@
 - **What was wrong / what I changed:** Our read-only `code-reviewer` subagent caught two real `MED` bugs before PR #7 opened: (1) substring regex collisions in `triage-service.ts` (`"slightly"` matched `"light"`, `"slanted"` matched `"lan"`, `"Ceiling fan is sparking"` matched `plumbing` before `electrical`), and (2) an async race condition in `RequestForm.tsx` when submitting/cancelling while triage is in flight. Fixed both with `\b` word boundaries, electrical-first ordering, `triageSeqRef` stale-response guard, and added regression tests.
 - **What I learned:** Giving a review subagent a fresh context and a strictly read-only tool list (`Read, Grep, Glob, Bash`) produces sharper bug catches without risking unapproved edits.
 
+### 2026-12-03 – Lab 07: Security Audit, 4 Root-Cause Fixes & Semgrep CI
+- **Goal:** Run `npm audit`, manual OWASP checks, and Semgrep SAST in CI, fix ≥ 3 real security issues at the root cause, and document everything in `docs/security-report.md`.
+- **Key prompt(s):** *"Audit DormFix for OWASP risks, lock down public staff role self-escalation using STAFF_INVITE_CODE, add security headers + 32kb limit + rate limiting, upgrade zod to >=4.6.7, and add Semgrep to CI."*
+- **What the agent did:** Fixed privilege escalation (Issue #11), added `security-headers.ts` + `rate-limit.ts` + `32kb` JSON limit, upgraded `zod@^4.6.7` (resolving `GHSA-mrhx-c7xc-m3w5`), enforced `https:` on `LLM_API_URL`, added `server/tests/security.test.ts` (4 tests), and added the Semgrep `security` job to `.github/workflows/ci.yml`.
+- **What I checked:** Re-ran `npm audit` confirming `zod` HIGH vulnerability disappeared, verified all `34/34` tests + `3/3` E2E + Semgrep CI job pass green, and audited `git diff` to ensure zero `// nosemgrep` bypasses.
+- **What was wrong / what I changed:** Migrated Zod v3 `required_error`/`errorMap` syntax cleanly to Zod v4 `{ error }` options across all 4 schema files without weakening a single validation assertion.
+- **What I learned:** Real security hardening fixes root causes (server-side invite validation, protocol checks, rate limits) and locks them in with regression tests + CI SAST.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

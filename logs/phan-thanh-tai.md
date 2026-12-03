@@ -26,6 +26,14 @@
 - **What was wrong / what I changed:** Added an explicit `< 200 characters` guidance in the LLM system prompt plus safe 240-char truncation in `triage-service.ts` so valid LLM responses are not dropped as `503` due to verbose explanations.
 - **What I learned:** Treat both MCP servers and LLM outputs as untrusted boundaries — apply least-privilege tool allowlists to agents and strict schema validation to every model response.
 
+### 2026-12-03 – Lab 07: Prompt-Injection Defense & CLAUDE.md Security Rules
+- **Goal:** Analyse `Instructor/demos/prompt-injection-demo/` for Part D, add prompt-injection rules to `CLAUDE.md`, and verify Semgrep SAST runs cleanly in GitHub Actions CI.
+- **Key prompt(s):** *"Document the prompt-injection demo attack vector in docs/security-report.md and expand CLAUDE.md Security rules."*
+- **What the agent did:** Added Part D prompt-injection analysis to `docs/security-report.md` and expanded `CLAUDE.md` `## Security rules` with strict data-vs-instruction boundaries and HTTPS-only external URL rules.
+- **What I checked:** Confirmed `CLAUDE.md` stayed concise (< 90 lines) and verified GitHub Actions ran both `test` and `security` (Semgrep) jobs cleanly on PR #12.
+- **What was wrong / what I changed:** Made sure `server/src/app.ts` never reflects stack traces or internal errors to clients and strips `X-Powered-By`.
+- **What I learned:** Hidden HTML comments in READMEs or GitHub issues can hijack coding agents in auto-accept mode — human review and read-only subagents are essential defenses.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

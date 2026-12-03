@@ -3,6 +3,7 @@ import {
   requireAuth,
   type AuthenticatedRequest,
 } from '../middleware/auth-middleware.js';
+import { createRateLimiter } from '../middleware/rate-limit.js';
 import { createCommentSchema } from '../schemas/comment-schema.js';
 import {
   createRequestSchema,
@@ -30,6 +31,11 @@ import {
 
 export const requestsRouter = Router();
 
+const triageRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: process.env.NODE_ENV === 'test' ? 500 : 15,
+});
+
 requestsRouter.get('/', async (req, res, next) => {
   try {
     const queryResult = requestQuerySchema.safeParse(req.query);
@@ -47,6 +53,7 @@ requestsRouter.get('/', async (req, res, next) => {
 
 requestsRouter.post(
   '/triage',
+  triageRateLimit,
   requireAuth,
   async (req: AuthenticatedRequest, res, next) => {
     try {

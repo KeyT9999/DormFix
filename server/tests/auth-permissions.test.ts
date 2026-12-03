@@ -94,7 +94,7 @@ describe('US-02 Auth & Owner-Only Permissions', () => {
       name: 'Dorm Staff',
       email: 'staff@fpt.edu.vn',
       password: 'password123',
-      role: 'staff',
+      staffInviteCode: 'test-staff-invite-code',
     });
 
     const createRes = await request(app)

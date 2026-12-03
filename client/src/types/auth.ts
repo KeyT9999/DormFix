@@ -17,7 +17,7 @@ export interface RegisterPayload {
   name: string;
   email: string;
   password: string;
-  role?: UserRole;
+  staffInviteCode?: string;
 }
 
 export interface LoginPayload {

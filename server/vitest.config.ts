@@ -9,6 +9,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: 'file:./test.db',
       AUTH_SECRET: 'test-only-auth-secret-minimum-32-characters',
+      STAFF_INVITE_CODE: 'test-staff-invite-code',
       NODE_ENV: 'test',
     },
   },
