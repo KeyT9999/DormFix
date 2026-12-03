@@ -109,3 +109,13 @@ dormfix-app/
 - **Prisma fails with missing `DATABASE_URL`:** Make sure you copied `.env.example` to `server/.env`.
 - **Port `3000` or `5173` already in use:** Stop the conflicting process or change `PORT` in `server/.env` (and update the proxy target in `client/vite.config.ts`).
 - **Schema changed:** Run `npx prisma migrate dev --name <change>` inside `server/`.
+
+## Team Roles (Rotated at Session 6)
+| Member | Student ID | Sessions 1–5 | Sessions 6–10 |
+|--------|------------|--------------|---------------|
+| Trần Kim Thắng | `DE180020` | Tech lead | Security & DevOps lead |
+| Võ Đình Hoàng | `DE190218` | Product/Spec owner | QA/Test lead |
+| Đặng Văn Công Danh | `DE180814` | QA/Test lead | Tech lead |
+| Phan Thanh Tài | `DE190491` | Security & DevOps lead | Product/Spec owner |
+
+*(4-person team: Reviewer responsibilities are shared across all members.)*

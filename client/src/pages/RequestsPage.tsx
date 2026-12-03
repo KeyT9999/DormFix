@@ -12,6 +12,7 @@ import {
   updateRequest,
 } from '../api/requests-api';
 import { AuthPanel } from '../components/AuthPanel';
+import { DashboardHero } from '../components/DashboardHero';
 import { RequestCard } from '../components/RequestCard';
 import { RequestForm } from '../components/RequestForm';
 import type { AuthResponse, AuthUser } from '../types/auth';
@@ -169,35 +170,13 @@ export function RequestsPage() {
     categoryFilter !== 'all' ||
     debouncedQuery.trim().length > 0;
 
-  const openCount = requests.filter((r) => r.status === 'open').length;
-  const inProgressCount = requests.filter(
-    (r) => r.status === 'in_progress',
-  ).length;
-  const resolvedCount = requests.filter((r) => r.status === 'resolved').length;
-
   return (
     <div className="page-shell">
-      <header className="page-header">
-        <div>
-          <h1>DormFix</h1>
-          <p className="subtitle">
-            Dormitory maintenance request tracker — submit and track room
-            repairs.
-          </p>
-        </div>
+      <a className="skip-link" href="#main-content">
+        Skip to maintenance board
+      </a>
 
-        <div className="stats-bar" aria-label="Request summary">
-          <span className="stat-chip">
-            Open: <strong>{openCount}</strong>
-          </span>
-          <span className="stat-chip">
-            In Progress: <strong>{inProgressCount}</strong>
-          </span>
-          <span className="stat-chip">
-            Resolved: <strong>{resolvedCount}</strong>
-          </span>
-        </div>
-      </header>
+      <DashboardHero requests={requests} />
 
       <AuthPanel
         currentUser={currentUser}
@@ -205,7 +184,7 @@ export function RequestsPage() {
         onSignOut={handleSignOut}
       />
 
-      <main className="layout-grid">
+      <main id="main-content" className="layout-grid">
         <RequestForm
           editingRequest={editingRequest}
           defaultReporter={currentUser?.name ?? ''}

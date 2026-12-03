@@ -6,11 +6,11 @@
 ## Project
 **DormFix** – A web app for university dormitory students to submit and track room-maintenance requests (*Open* → *In Progress* → *Resolved*). Full spec: `docs/PRD.md`.
 
-## Team (4 members – Reviewer shared; roles rotate at Session 6)
-- Trần Kim Thắng (`DE180020`) – Tech lead
-- Võ Đình Hoàng (`DE190218`) – Product/Spec owner
-- Đặng Văn Công Danh (`DE180814`) – QA/Test lead
-- Phan Thanh Tài (`DE190491`) – Security & DevOps lead
+## Team (4 members – Reviewer shared; rotated at Session 6)
+- Trần Kim Thắng (`DE180020`) – Security & DevOps lead *(S1–S5: Tech lead)*
+- Võ Đình Hoàng (`DE190218`) – QA/Test lead *(S1–S5: Product/Spec owner)*
+- Đặng Văn Công Danh (`DE180814`) – Tech lead *(S1–S5: QA/Test lead)*
+- Phan Thanh Tài (`DE190491`) – Product/Spec owner *(S1–S5: Security & DevOps lead)*
 
 ## Tech stack
 - **Monorepo:** Single repo using npm workspaces (`client`, `server`)
@@ -53,6 +53,7 @@ First-time setup requires copying `.env.example` to `server/.env` before running
 - Validate every `POST` and `PUT` request body with `zod` inside `server/src/routes/`.
 - Return all API errors as `{ "error": "<clear message>" }` with the proper HTTP status (`400`, `404`, `500`).
 - Name non-component files in `kebab-case`; React component files in `PascalCase`.
+- Use only the tokens in `client/src/styles/tokens.css` for colours and spacing.
 - Keep routes thin: route handlers call `server/src/services/` and never import Prisma directly.
 - **Only implement what is asked.** List extra ideas or suggestions separately; do not add unrequested libraries.
 
