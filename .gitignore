@@ -21,6 +21,11 @@ server/dist/
 server/prisma/*.db
 server/prisma/*.db-journal
 
+# Test & Playwright artifacts
+playwright-report/
+test-results/
+coverage/
+
 # Logs & OS files
 *.log
 .DS_Store
