@@ -5,14 +5,17 @@ import {
   type MaintenanceRequest,
   type RequestStatus,
 } from '../types/request';
+import { CommentsSection } from './CommentsSection';
 
 interface RequestCardProps {
   request: MaintenanceRequest;
   isEditing: boolean;
   canModify: boolean;
+  isStaff: boolean;
   onEdit: (request: MaintenanceRequest) => void;
   onStatusChange: (id: number, status: RequestStatus) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
+  onNotesChanged: () => Promise<void>;
 }
 
 function getCategoryLabel(category: MaintenanceRequest['category']): string {
@@ -36,9 +39,11 @@ export function RequestCard({
   request,
   isEditing,
   canModify,
+  isStaff,
   onEdit,
   onStatusChange,
   onDelete,
+  onNotesChanged,
 }: RequestCardProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -155,6 +160,13 @@ export function RequestCard({
           </span>
         )}
       </div>
+
+      <CommentsSection
+        requestId={request.id}
+        currentStatus={request.status}
+        isStaff={isStaff}
+        onStatusUpdated={onNotesChanged}
+      />
     </article>
   );
 }

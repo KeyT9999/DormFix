@@ -10,6 +10,14 @@
 - **What was wrong / what I changed:** Caught a state-sync bug in `RequestsPage.tsx`: after changing a card's status from `open` to `resolved` while viewing the `open` tab, optimistic local state left the `resolved` card inside the `open` list. Changed `handleCreate`, `handleUpdate`, and `handleQuickStatus` to call `await loadRequests()` so the list always matches active filters.
 - **What I learned:** Testing mutations *while filters are active* exposes stale client-state bugs that happy-path testing on an unfiltered list completely misses.
 
+### 2026-12-03 – Lab 04: Test-first US-04 (Comments), Weak-Test Hunt & Playwright E2E
+- **Goal:** Coordinate Session 4 testing upgrades: migrate API tests to Vitest + Supertest on an isolated SQLite `test.db`, build `US-04` test-first (failing tests committed before code), hunt and strengthen weak assertions, and add a full Playwright E2E user flow.
+- **Key prompt(s):** *"Implement US-04 so that the tests in server/tests/comments.test.ts pass. You must NOT modify the test files. Also write a Playwright E2E test in /e2e using role/label locators only."*
+- **What the agent did:** Configured Vitest + Supertest (`server/`) and Testing Library (`client/`), verified `server/tests/comments.test.ts` failed (4/4 RED, commit `179a1a5`), then implemented the `Comment` model, `GET/POST /api/requests/:id/comments`, and `CommentsSection.tsx` (turning all 4 tests GREEN without touching the test file), plus added `e2e/dormfix-flow.spec.ts`.
+- **What I checked:** Verified `git diff server/tests/comments.test.ts` was empty between the failing commit and the passing implementation commit; ran `npm test` (21/21 unit+API tests) and `npm run test:e2e` (2/2 Playwright specs in Chromium).
+- **What was wrong / what I changed (Weak-Test Hunt):** Found a weak test in `server/tests/requests-search.test.ts` (`expect(typeof badRes.body.error).toBe('string')`), which would pass even for an unrelated `"Internal server error"` message. Strengthened it to assert `/invalid enum value|status/i`, added an explicit >100-char query `400` test, and added missing `PUT` empty-body (`400`) and missing-ID (`404`) tests in `requests-api.test.ts`.
+- **What I learned:** Checking only that an error field is a non-empty string gives false confidence — assertions must verify the actual expected failure reason and HTTP status.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

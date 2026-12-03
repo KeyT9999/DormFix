@@ -10,6 +10,14 @@
 - **What was wrong / what I changed:** Cut scope during planning when checking if we needed separate `/login` and `/register` routes with React Router — kept a compact `AuthPanel` on the main page so we avoided installing a routing library not yet needed in Session 3.
 - **What I learned:** Cutting unrequested UI/routing scope during Plan Mode keeps the PR small enough for teammates to review every line thoroughly.
 
+### 2026-12-03 – Lab 04: US-04 Acceptance Criteria Verification & Client Component Tests
+- **Goal:** Verify every `US-04` acceptance criterion in `docs/PRD.md` maps 1-to-1 to an automated test in `server/tests/comments.test.ts` and add React Testing Library tests for `RequestForm` and `SearchFilterBar`.
+- **Key prompt(s):** *"Write React Testing Library tests for RequestForm (empty title validation, unauthenticated prompt, valid trimmed submit) and SearchFilterBar (status/category/reset callbacks)."*
+- **What the agent did:** Added `client/src/tests/RequestForm.test.tsx` (3 tests) and `client/src/tests/SearchFilterBar.test.tsx` (2 tests), plus verified the full resident journey in `e2e/dormfix-flow.spec.ts` using accessible `getByRole`/`getByLabel` locators.
+- **What I checked:** Confirmed `US-04` AC1 (chronological notes + status change) and AC2 (whitespace-only body returns `400 { "error": "Comment cannot be empty" }` without modifying status) both pass, and verified zero CSS-class selectors appear in `/e2e`.
+- **What was wrong / what I changed:** In `e2e/health-smoke.spec.ts`, `getByRole('heading', { name: 'DormFix' })` failed Playwright strict mode because both `<h1>DormFix</h1>` and `<h2>Sign In to DormFix</h2>` matched; tightened it to `{ name: 'DormFix', exact: true }`.
+- **What I learned:** Accessible role- and label-based locators immediately expose ambiguous headings and improve both test stability and UI accessibility.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)
