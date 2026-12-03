@@ -245,7 +245,7 @@ export function RequestsPage() {
             </p>
           )}
 
-          {loading ? (
+          {loading && visibleRequests.length === 0 ? (
             <p className="empty-state">Loading maintenance requests...</p>
           ) : visibleRequests.length === 0 ? (
             <p className="empty-state">
