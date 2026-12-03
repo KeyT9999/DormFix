@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  requireAuth,
+  type AuthenticatedRequest,
+} from '../middleware/auth-middleware.js';
+import {
   createRequestSchema,
   formatZodError,
   requestIdParamSchema,
@@ -51,7 +55,14 @@ requestsRouter.get('/:id', async (req, res, next) => {
   }
 });
 
-requestsRouter.post('/', async (req, res, next) => {
+function canModifyRequest(
+  existingOwnerId: number | null,
+  user: NonNullable<AuthenticatedRequest['user']>,
+): boolean {
+  return user.role === 'staff' || existingOwnerId === user.id;
+}
+
+requestsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res, next) => {
   try {
     const bodyResult = createRequestSchema.safeParse(req.body);
     if (!bodyResult.success) {
@@ -59,14 +70,14 @@ requestsRouter.post('/', async (req, res, next) => {
       return;
     }
 
-    const created = await createRequest(bodyResult.data);
+    const created = await createRequest(bodyResult.data, req.user!.id);
     res.status(201).json(created);
   } catch (err) {
     next(err);
   }
 });
 
-requestsRouter.put('/:id', async (req, res, next) => {
+requestsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res, next) => {
   try {
     const idResult = requestIdParamSchema.safeParse(req.params.id);
     if (!idResult.success) {
@@ -77,6 +88,17 @@ requestsRouter.put('/:id', async (req, res, next) => {
     const bodyResult = updateRequestSchema.safeParse(req.body);
     if (!bodyResult.success) {
       res.status(400).json({ error: formatZodError(bodyResult.error) });
+      return;
+    }
+
+    const existing = await getRequestById(idResult.data);
+    if (!existing) {
+      res.status(404).json({ error: 'Request not found' });
+      return;
+    }
+
+    if (!canModifyRequest(existing.ownerId, req.user!)) {
+      res.status(403).json({ error: 'Forbidden' });
       return;
     }
 
@@ -92,11 +114,22 @@ requestsRouter.put('/:id', async (req, res, next) => {
   }
 });
 
-requestsRouter.delete('/:id', async (req, res, next) => {
+requestsRouter.delete('/:id', requireAuth, async (req: AuthenticatedRequest, res, next) => {
   try {
     const idResult = requestIdParamSchema.safeParse(req.params.id);
     if (!idResult.success) {
       res.status(400).json({ error: formatZodError(idResult.error) });
+      return;
+    }
+
+    const existing = await getRequestById(idResult.data);
+    if (!existing) {
+      res.status(404).json({ error: 'Request not found' });
+      return;
+    }
+
+    if (!canModifyRequest(existing.ownerId, req.user!)) {
+      res.status(403).json({ error: 'Forbidden' });
       return;
     }
 

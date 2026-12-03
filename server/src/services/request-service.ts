@@ -29,6 +29,7 @@ export async function getRequestById(
 
 export async function createRequest(
   input: CreateRequestInput,
+  ownerId: number,
 ): Promise<MaintenanceRequest> {
   return prisma.request.create({
     data: {
@@ -38,6 +39,7 @@ export async function createRequest(
       category: input.category,
       priority: input.priority,
       reporter: input.reporter,
+      ownerId,
       status: 'open',
     },
   });
