@@ -1,45 +1,23 @@
-import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
-import path from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { after, before, describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
-
-import { createApp } from '../src/app.js';
+import request from 'supertest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
+import { resetDatabase } from './helpers/db.js';
 
 describe('US-03 Filter and Search Requests', () => {
-  let baseUrl = '';
-  let server: ReturnType<ReturnType<typeof createApp>['listen']>;
-  const seededIds: number[] = [];
-  const runTag = `us03-${Date.now()}`;
+  beforeEach(async () => {
+    await resetDatabase();
 
-  before(async () => {
-    const app = createApp();
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, () => {
-        const address = server.address() as AddressInfo;
-        baseUrl = `http://127.0.0.1:${address.port}`;
-        resolve();
-      });
-    });
-
-    // Seed 20 requests across blocks A and B with varied statuses and categories
     const seedPayloads = Array.from({ length: 20 }, (_, idx) => {
       const isBlockA = idx < 10;
       const status =
         idx % 3 === 0 ? 'open' : idx % 3 === 1 ? 'in_progress' : 'resolved';
-      const category =
-        idx % 2 === 0 ? 'electrical' : 'plumbing';
+      const category = idx % 2 === 0 ? 'electrical' : 'plumbing';
 
       if (idx === 0) {
         return {
-          title: `Leaking AC unit (${runTag})`,
+          title: 'Leaking AC unit',
           description: 'Water dripping onto desk',
           room: 'A-304',
           category: 'plumbing',
@@ -50,7 +28,7 @@ describe('US-03 Filter and Search Requests', () => {
       }
       if (idx === 1) {
         return {
-          title: `Check outlet near A-304 hallway (${runTag})`,
+          title: 'Check outlet near A-304 hallway',
           description: 'Loose wall socket outside door',
           room: 'A-305',
           category: 'electrical',
@@ -61,7 +39,7 @@ describe('US-03 Filter and Search Requests', () => {
       }
       if (idx === 2) {
         return {
-          title: `Shared Wi-Fi router drop (${runTag})`,
+          title: 'Shared Wi-Fi router drop',
           description: 'Affects rooms a-304 and a-306 every evening',
           room: 'A-306',
           category: 'internet',
@@ -72,7 +50,7 @@ describe('US-03 Filter and Search Requests', () => {
       }
 
       return {
-        title: `General repair #${idx + 1} (${runTag})`,
+        title: `General repair #${idx + 1}`,
         description: `Standard dorm issue number ${idx + 1}`,
         room: isBlockA ? `A-10${idx}` : `B-20${idx - 10}`,
         category,
@@ -82,87 +60,60 @@ describe('US-03 Filter and Search Requests', () => {
       };
     });
 
-    for (const data of seedPayloads) {
-      const row = await prisma.request.create({ data });
-      seededIds.push(row.id);
-    }
+    await prisma.request.createMany({ data: seedPayloads });
   });
 
-  after(async () => {
-    if (seededIds.length > 0) {
-      await prisma.request.deleteMany({ where: { id: { in: seededIds } } });
-    }
-    await new Promise<void>((resolve, reject) => {
-      server.close((err) => (err ? reject(err) : resolve()));
-    });
+  afterAll(async () => {
     await prisma.$disconnect();
   });
 
   it('AC1: filters by status=open and returns only open requests with matching count', async () => {
-    const res = await fetch(
-      `${baseUrl}/api/requests?status=open&q=${encodeURIComponent(runTag)}`,
-    );
-    assert.equal(res.status, 200);
-    const items = (await res.json()) as Array<{ id: number; status: string }>;
+    const res = await request(app).get('/api/requests?status=open');
+    expect(res.status).toBe(200);
+    const items = res.body as Array<{ status: string }>;
 
-    assert.ok(items.length > 0);
-    assert.ok(items.every((item) => item.status === 'open'));
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((item) => item.status === 'open')).toBe(true);
 
     const expectedOpenCount = await prisma.request.count({
-      where: { id: { in: seededIds }, status: 'open' },
+      where: { status: 'open' },
     });
-    assert.equal(items.length, expectedOpenCount);
+    expect(items).toHaveLength(expectedOpenCount);
   });
 
   it('AC2: searches 20 requests for "A-304" case-insensitively across room, title, and description in < 500 ms', async () => {
     const start = performance.now();
-    const res = await fetch(`${baseUrl}/api/requests?q=a-304`);
+    const res = await request(app).get('/api/requests?q=a-304');
     const elapsedMs = performance.now() - start;
 
-    assert.equal(res.status, 200);
-    const allMatches = (await res.json()) as Array<{
-      id: number;
+    expect(res.status).toBe(200);
+    const matches = res.body as Array<{
       room: string;
       title: string;
       description: string;
     }>;
 
-    // Filter to rows seeded in this test run to isolate from any pre-existing local data
-    const matches = allMatches.filter((item) => seededIds.includes(item.id));
-    assert.equal(matches.length, 3);
-    assert.ok(
+    expect(matches).toHaveLength(3);
+    expect(
       matches.every((item) =>
         `${item.room} ${item.title} ${item.description}`
           .toLowerCase()
           .includes('a-304'),
       ),
-    );
-    assert.ok(
-      elapsedMs < 500,
-      `Expected search latency < 500ms, got ${elapsedMs.toFixed(1)}ms`,
-    );
+    ).toBe(true);
+    expect(elapsedMs).toBeLessThan(500);
   });
 
   it('supports combined status + category + keyword filters and rejects invalid status with 400', async () => {
-    const combinedRes = await fetch(
-      `${baseUrl}/api/requests?status=open&category=plumbing&q=A-304`,
+    const combinedRes = await request(app).get(
+      '/api/requests?status=open&category=plumbing&q=A-304',
     );
-    assert.equal(combinedRes.status, 200);
-    const combined = (await combinedRes.json()) as Array<{
-      id: number;
-      room: string;
-      status: string;
-      category: string;
-    }>;
-    const seededCombined = combined.filter((item) =>
-      seededIds.includes(item.id),
-    );
-    assert.equal(seededCombined.length, 1);
-    assert.equal(seededCombined[0]?.room, 'A-304');
+    expect(combinedRes.status).toBe(200);
+    expect(combinedRes.body).toHaveLength(1);
+    expect(combinedRes.body[0].room).toBe('A-304');
 
-    const badRes = await fetch(`${baseUrl}/api/requests?status=invalid_state`);
-    assert.equal(badRes.status, 400);
-    const badBody = (await badRes.json()) as { error: string };
-    assert.ok(typeof badBody.error === 'string' && badBody.error.length > 0);
+    const badRes = await request(app).get('/api/requests?status=invalid_state');
+    expect(badRes.status).toBe(400);
+    expect(typeof badRes.body.error).toBe('string');
   });
 });

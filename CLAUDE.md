@@ -17,7 +17,7 @@
 - **Frontend (`client/`):** React 19 + Vite + TypeScript + plain CSS (no UI library)
 - **Backend (`server/`):** Node.js + Express + TypeScript + Zod validation
 - **Database:** Prisma ORM (v6) with SQLite locally (`server/prisma/schema.prisma`); PostgreSQL in Session 9
-- **Tests (M1):** Node built-in test runner (`node --test`) for API CRUD checks *(Vitest, Supertest, Playwright added in Session 4)*
+- **Tests:** Vitest + Supertest (`server/`, separate SQLite `test.db`), Vitest + Testing Library + jsdom (`client/`), Playwright E2E (`/e2e`)
 
 ## Commands
 Run all commands from the repository root unless noted:
@@ -27,7 +27,8 @@ npm run db:migrate                   # run Prisma migrations & generate client i
 npm run dev                          # start server (http://localhost:3000) + client (http://localhost:5173)
 npm run build                        # type-check and build both server and client
 npm run lint                         # strict TypeScript check (tsc --noEmit) across all workspaces
-npm test                             # run automated REST CRUD smoke tests against server
+npm test                             # run server (Vitest + Supertest) and client (Vitest + RTL) tests
+npm run test:e2e                     # run Playwright E2E tests in /e2e (auto-starts servers)
 ```
 
 First-time setup requires copying `.env.example` to `server/.env` before running `npm run db:migrate`.
@@ -56,6 +57,7 @@ First-time setup requires copying `.env.example` to `server/.env` before running
 - For any change touching more than one file: **propose a short plan first** (save progress notes in `docs/notes/<story>.md` for multi-step stories) and wait for approval.
 - Keep one user story per feature branch and PR, built in small verified commits (`US-XX: <step>`).
 - Run `npm run lint`, `npm run build`, and `npm test` before reporting work as done.
+- Never change tests to make them pass without asking; if a test looks wrong, explain why first.
 - Never commit directly to `main`; always work on a feature branch (`feat/...`, `fix/...`) and open a Pull Request.
 - Never run `git push --force`.
 - Never read, print, or commit `.env` files or real secrets.

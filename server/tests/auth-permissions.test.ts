@@ -1,220 +1,138 @@
-import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
-import path from 'node:path';
-import { after, before, describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
-process.env.AUTH_SECRET ??= 'test-only-auth-secret-minimum-32-characters';
-
-import { createApp } from '../src/app.js';
+import request from 'supertest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
+import { resetDatabase } from './helpers/db.js';
 
 describe('US-02 Auth & Owner-Only Permissions', () => {
-  let baseUrl = '';
-  let server: ReturnType<ReturnType<typeof createApp>['listen']>;
-  const createdUserIds: number[] = [];
-  const createdRequestIds: number[] = [];
-
-  before(async () => {
-    const app = createApp();
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, () => {
-        const address = server.address() as AddressInfo;
-        baseUrl = `http://127.0.0.1:${address.port}`;
-        resolve();
-      });
-    });
+  beforeEach(async () => {
+    await resetDatabase();
   });
 
-  after(async () => {
-    if (createdRequestIds.length > 0) {
-      await prisma.request.deleteMany({
-        where: { id: { in: createdRequestIds } },
-      });
-    }
-    if (createdUserIds.length > 0) {
-      await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
-    }
-    await new Promise<void>((resolve, reject) => {
-      server.close((err) => (err ? reject(err) : resolve()));
-    });
+  afterAll(async () => {
     await prisma.$disconnect();
   });
 
   it('AC1: registers a user with salted scrypt hash (never plaintext) and returns session token', async () => {
-    const email = `student-a-${Date.now()}@fpt.edu.vn`;
+    const email = 'student-a@fpt.edu.vn';
     const plainPassword = 'secretPassword99';
 
-    const res = await fetch(`${baseUrl}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Student A',
-        email,
-        password: plainPassword,
-      }),
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Student A',
+      email,
+      password: plainPassword,
     });
 
-    assert.equal(res.status, 201);
-    const body = (await res.json()) as {
-      token: string;
-      user: Record<string, unknown>;
-    };
-    assert.ok(typeof body.token === 'string' && body.token.includes('.'));
-    assert.equal(body.user.email, email);
-    assert.equal('passwordHash' in body.user, false);
+    expect(res.status).toBe(201);
+    expect(typeof res.body.token).toBe('string');
+    expect(res.body.token).toContain('.');
+    expect(res.body.user.email).toBe(email);
+    expect(res.body.user).not.toHaveProperty('passwordHash');
 
-    const userId = body.user.id as number;
-    createdUserIds.push(userId);
-
-    // Verify salted hash directly in SQLite
-    const dbUser = await prisma.user.findUnique({ where: { id: userId } });
-    assert.ok(dbUser);
-    assert.notEqual(dbUser.passwordHash, plainPassword);
-    assert.ok(dbUser.passwordHash.includes(':'));
-    assert.ok(!dbUser.passwordHash.includes(plainPassword));
-
-    // Verify login works with the password and rejects wrong password
-    const loginOk = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: plainPassword }),
+    const dbUser = await prisma.user.findUnique({
+      where: { id: res.body.user.id as number },
     });
-    assert.equal(loginOk.status, 200);
+    expect(dbUser).not.toBeNull();
+    expect(dbUser!.passwordHash).not.toBe(plainPassword);
+    expect(dbUser!.passwordHash).toContain(':');
+    expect(dbUser!.passwordHash).not.toContain(plainPassword);
 
-    const loginFail = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: 'wrongPassword123' }),
-    });
-    assert.equal(loginFail.status, 401);
+    const loginOk = await request(app)
+      .post('/api/auth/login')
+      .send({ email, password: plainPassword });
+    expect(loginOk.status).toBe(200);
+
+    const loginFail = await request(app)
+      .post('/api/auth/login')
+      .send({ email, password: 'wrongPassword123' });
+    expect(loginFail.status).toBe(401);
+    expect(loginFail.body).toEqual({ error: 'Invalid email or password' });
   });
 
   it('rejects passwords shorter than 8 characters with HTTP 400', async () => {
-    const res = await fetch(`${baseUrl}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Short Pass',
-        email: `short-${Date.now()}@fpt.edu.vn`,
-        password: '1234567',
-      }),
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Short Pass',
+      email: 'short@fpt.edu.vn',
+      password: '1234567',
     });
 
-    assert.equal(res.status, 400);
-    const body = (await res.json()) as { error: string };
-    assert.equal(body.error, 'Password must be at least 8 characters');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({
+      error: 'Password must be at least 8 characters',
+    });
+  });
+
+  it('rejects duplicate email registration with HTTP 409', async () => {
+    await request(app).post('/api/auth/register').send({
+      name: 'Student One',
+      email: 'dup@fpt.edu.vn',
+      password: 'password123',
+    });
+
+    const dup = await request(app).post('/api/auth/register').send({
+      name: 'Student Two',
+      email: 'dup@fpt.edu.vn',
+      password: 'password456',
+    });
+
+    expect(dup.status).toBe(409);
+    expect(dup.body).toEqual({ error: 'Email is already registered' });
   });
 
   it('AC2: blocks Student B from PUT/DELETE on Student A request with HTTP 403 Forbidden and keeps record unchanged', async () => {
-    const suffix = Date.now();
-    const regA = await fetch(`${baseUrl}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Student A',
-        email: `owner-a-${suffix}@fpt.edu.vn`,
-        password: 'password123',
-      }),
+    const regA = await request(app).post('/api/auth/register').send({
+      name: 'Student A',
+      email: 'owner-a@fpt.edu.vn',
+      password: 'password123',
     });
-    const dataA = (await regA.json()) as {
-      token: string;
-      user: { id: number };
-    };
-    createdUserIds.push(dataA.user.id);
-
-    const regB = await fetch(`${baseUrl}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Student B',
-        email: `other-b-${suffix}@fpt.edu.vn`,
-        password: 'password123',
-      }),
+    const regB = await request(app).post('/api/auth/register').send({
+      name: 'Student B',
+      email: 'other-b@fpt.edu.vn',
+      password: 'password123',
     });
-    const dataB = (await regB.json()) as {
-      token: string;
-      user: { id: number };
-    };
-    createdUserIds.push(dataB.user.id);
-
-    const regStaff = await fetch(`${baseUrl}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Dorm Staff',
-        email: `staff-${suffix}@fpt.edu.vn`,
-        password: 'password123',
-        role: 'staff',
-      }),
+    const regStaff = await request(app).post('/api/auth/register').send({
+      name: 'Dorm Staff',
+      email: 'staff@fpt.edu.vn',
+      password: 'password123',
+      role: 'staff',
     });
-    const dataStaff = (await regStaff.json()) as {
-      token: string;
-      user: { id: number };
-    };
-    createdUserIds.push(dataStaff.user.id);
 
-    // Student A creates a request
-    const createRes = await fetch(`${baseUrl}/api/requests`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${dataA.token}`,
-      },
-      body: JSON.stringify({
+    const createRes = await request(app)
+      .post('/api/requests')
+      .set('Authorization', `Bearer ${regA.body.token as string}`)
+      .send({
         title: 'Broken dorm locker',
         description: 'Locker hinge snapped off.',
         room: 'B-102',
         category: 'furniture',
         priority: 'medium',
         reporter: 'Student A',
-      }),
-    });
-    assert.equal(createRes.status, 201);
-    const created = (await createRes.json()) as { id: number; title: string };
-    createdRequestIds.push(created.id);
+      });
+    expect(createRes.status).toBe(201);
+    const createdId = createRes.body.id as number;
 
-    // Student B tries PUT -> 403 Forbidden
-    const putByB = await fetch(`${baseUrl}/api/requests/${created.id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${dataB.token}`,
-      },
-      body: JSON.stringify({ title: 'Hijacked title' }),
-    });
-    assert.equal(putByB.status, 403);
-    assert.deepEqual(await putByB.json(), { error: 'Forbidden' });
+    const putByB = await request(app)
+      .put(`/api/requests/${createdId}`)
+      .set('Authorization', `Bearer ${regB.body.token as string}`)
+      .send({ title: 'Hijacked title' });
+    expect(putByB.status).toBe(403);
+    expect(putByB.body).toEqual({ error: 'Forbidden' });
 
-    // Student B tries DELETE -> 403 Forbidden
-    const delByB = await fetch(`${baseUrl}/api/requests/${created.id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${dataB.token}` },
-    });
-    assert.equal(delByB.status, 403);
-    assert.deepEqual(await delByB.json(), { error: 'Forbidden' });
+    const delByB = await request(app)
+      .delete(`/api/requests/${createdId}`)
+      .set('Authorization', `Bearer ${regB.body.token as string}`);
+    expect(delByB.status).toBe(403);
+    expect(delByB.body).toEqual({ error: 'Forbidden' });
 
-    // Confirm DB record is unchanged
-    const verifyRes = await fetch(`${baseUrl}/api/requests/${created.id}`);
-    assert.equal(verifyRes.status, 200);
-    const verified = (await verifyRes.json()) as { title: string };
-    assert.equal(verified.title, 'Broken dorm locker');
+    const verifyRes = await request(app).get(`/api/requests/${createdId}`);
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.title).toBe('Broken dorm locker');
 
-    // Dorm Staff CAN update the status
-    const putByStaff = await fetch(`${baseUrl}/api/requests/${created.id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${dataStaff.token}`,
-      },
-      body: JSON.stringify({ status: 'in_progress' }),
-    });
-    assert.equal(putByStaff.status, 200);
-    const updatedByStaff = (await putByStaff.json()) as { status: string };
-    assert.equal(updatedByStaff.status, 'in_progress');
+    const putByStaff = await request(app)
+      .put(`/api/requests/${createdId}`)
+      .set('Authorization', `Bearer ${regStaff.body.token as string}`)
+      .send({ status: 'in_progress' });
+    expect(putByStaff.status).toBe(200);
+    expect(putByStaff.body.status).toBe('in_progress');
   });
 });
