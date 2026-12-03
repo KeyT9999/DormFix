@@ -42,6 +42,14 @@
 - **What was wrong / what I changed:** Added human review feedback noting `README.md` endpoint documentation and Vietnamese dorm room-code variants that AI review missed.
 - **What I learned:** Human reviewers catch product/user-context nuances that static diffs alone cannot tell an AI reviewer.
 
+### 2026-12-03 – Lab 09: Runbook, Blameless Postmortem & Demo Day Run-Sheet
+- **Goal:** Author operational documentation (`docs/runbook.md`, `docs/postmortem-drill.md`) and coordinate the 8-slide Demo Day outline and backup plan (`docs/demo-day-slides.md`).
+- **Key prompt(s):** *"Write docs/runbook.md (deploy, rollback, env vars, known alerts), docs/postmortem-drill.md (blameless timeline + action items), and an 8-slide Demo Day outline with run-sheet."*
+- **What the agent did:** Created all three operational markdown documents following the course templates and updated `README.md` with the complete REST API and deployment overview.
+- **What I checked:** Verified every environment variable in `.env.example` matches `docs/runbook.md` and `render.yaml`, and confirmed zero real credentials appear anywhere in docs.
+- **What was wrong / what I changed:** Added an explicit Render free-tier cold-start warm-up note and offline recorded-video backup plan to the Demo Day run-sheet so network or sleep delays won't derail our 7-minute demo.
+- **What I learned:** Good runbooks and blameless postmortems focus on reproducible commands, concrete signals, and preventive action items rather than blaming individuals.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

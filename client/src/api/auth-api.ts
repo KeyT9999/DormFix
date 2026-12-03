@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api-base';
 import type {
   AuthResponse,
   AuthUser,
@@ -46,7 +47,7 @@ export function setStoredToken(token: string | null): void {
 export async function registerAccount(
   payload: RegisterPayload,
 ): Promise<AuthResponse> {
-  const res = await fetch('/api/auth/register', {
+  const res = await fetch(apiUrl('/api/auth/register'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -60,7 +61,7 @@ export async function registerAccount(
 export async function loginAccount(
   payload: LoginPayload,
 ): Promise<AuthResponse> {
-  const res = await fetch('/api/auth/login', {
+  const res = await fetch(apiUrl('/api/auth/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -72,7 +73,7 @@ export async function loginAccount(
 }
 
 export async function fetchCurrentUser(token: string): Promise<AuthUser> {
-  const res = await fetch('/api/auth/me', {
+  const res = await fetch(apiUrl('/api/auth/me'), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {

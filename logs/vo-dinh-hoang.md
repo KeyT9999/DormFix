@@ -42,6 +42,14 @@
 - **What was wrong / what I changed:** Replaced the weak US-06 test that had passed `onCreate={vi.fn()}` without submitting the form.
 - **What I learned:** A test whose title claims "non-blocking" must actually perform the blocked-risk action and assert it succeeds.
 
+### 2026-12-03 – Lab 09: Health Check Failure Testing & Fail-Fast Env Verification
+- **Goal:** Verify `GET /health` returns HTTP `503` when the database is unreachable and `validateEnv()` rejects missing production variables before the server listens.
+- **Key prompt(s):** *"Write server/tests/health-logging.test.ts testing GET /health 200 & 503 (simulated DB failure), X-Request-Id propagation, and validateEnv() fail-fast."*
+- **What the agent did:** Added injectable `checkDb` option to `createApp()` and wrote 4 tests in `server/tests/health-logging.test.ts`.
+- **What I checked:** Confirmed all `41/41` unit/API tests and `3/3` Playwright E2E specs pass with `pino` set to `silent` during test runs.
+- **What was wrong / what I changed:** Added `X-Request-Id` pass-through validation (capping incoming header length at 64 chars) so clients and logs correlate cleanly without unbounded header reflection.
+- **What I learned:** Dependency injection on `checkDb` makes testing production outage states (`503`) fast and deterministic in Vitest.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api-base';
 import type { CreateCommentPayload, RequestComment } from '../types/comment';
 import { getStoredToken } from './auth-api';
 
@@ -20,7 +21,7 @@ async function parseError(res: Response): Promise<string> {
 export async function fetchComments(
   requestId: number,
 ): Promise<RequestComment[]> {
-  const res = await fetch(`/api/requests/${requestId}/comments`);
+  const res = await fetch(apiUrl(`/api/requests/${requestId}/comments`));
   if (!res.ok) {
     throw new Error(await parseError(res));
   }
@@ -39,7 +40,7 @@ export async function postStaffComment(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`/api/requests/${requestId}/comments`, {
+  const res = await fetch(apiUrl(`/api/requests/${requestId}/comments`), {
     method: 'POST',
     headers,
     body: JSON.stringify(payload),
