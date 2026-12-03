@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api-base';
 import type {
   CreateRequestPayload,
   MaintenanceRequest,
@@ -7,6 +8,7 @@ import type {
   TriageSuggestion,
   UpdateRequestPayload,
 } from '../types/request';
+import { getStoredToken } from './auth-api';
 
 export interface RequestSearchFilters {
   status?: RequestStatus;
@@ -41,15 +43,13 @@ export async function fetchRequests(
 
   const queryString = params.toString();
   const res = await fetch(
-    queryString ? `/api/requests?${queryString}` : '/api/requests',
+    apiUrl(queryString ? `/api/requests?${queryString}` : '/api/requests'),
   );
   if (!res.ok) {
     throw new Error(await parseError(res));
   }
   return (await res.json()) as MaintenanceRequest[];
 }
-
-import { getStoredToken } from './auth-api';
 
 function buildAuthHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -66,7 +66,7 @@ function buildAuthHeaders(includeJson = false): Record<string, string> {
 export async function createRequest(
   payload: CreateRequestPayload,
 ): Promise<MaintenanceRequest> {
-  const res = await fetch('/api/requests', {
+  const res = await fetch(apiUrl('/api/requests'), {
     method: 'POST',
     headers: buildAuthHeaders(true),
     body: JSON.stringify(payload),
@@ -81,7 +81,7 @@ export async function updateRequest(
   id: number,
   payload: UpdateRequestPayload,
 ): Promise<MaintenanceRequest> {
-  const res = await fetch(`/api/requests/${id}`, {
+  const res = await fetch(apiUrl(`/api/requests/${id}`), {
     method: 'PUT',
     headers: buildAuthHeaders(true),
     body: JSON.stringify(payload),
@@ -93,7 +93,7 @@ export async function updateRequest(
 }
 
 export async function deleteRequest(id: number): Promise<void> {
-  const res = await fetch(`/api/requests/${id}`, {
+  const res = await fetch(apiUrl(`/api/requests/${id}`), {
     method: 'DELETE',
     headers: buildAuthHeaders(false),
   });
@@ -103,7 +103,7 @@ export async function deleteRequest(id: number): Promise<void> {
 }
 
 export async function fetchRequestSummary(): Promise<RequestSummary> {
-  const res = await fetch('/api/requests/summary');
+  const res = await fetch(apiUrl('/api/requests/summary'));
   if (!res.ok) {
     throw new Error(await parseError(res));
   }
@@ -113,7 +113,7 @@ export async function fetchRequestSummary(): Promise<RequestSummary> {
 export async function suggestTriage(
   description: string,
 ): Promise<TriageSuggestion> {
-  const res = await fetch('/api/requests/triage', {
+  const res = await fetch(apiUrl('/api/requests/triage'), {
     method: 'POST',
     headers: buildAuthHeaders(true),
     body: JSON.stringify({ description }),

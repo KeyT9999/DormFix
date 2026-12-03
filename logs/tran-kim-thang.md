@@ -42,6 +42,14 @@
 - **What was wrong / what I changed:** Fixed `RequestsPage.tsx` to maintain unfiltered `allRequests` for US-06 duplicate warnings and decoupled `loadGlobalMetadata()` from filter changes.
 - **What I learned:** AI excels at mechanical query/test-gap catches, while humans remain essential for real-user domain UX and scope trade-offs.
 
+### 2026-12-03 – Lab 09: Production Deployment Prep, Pino Logging & Incident Drill Docs (M3)
+- **Goal:** Prepare DormFix for Render + Vercel + Neon PostgreSQL deployment with fail-fast env validation, DB-backed `GET /health` (`200`/`503`), structured Pino JSON logging + `requestId`, `render.yaml`/`vercel.json`, Runbook, and blameless Postmortem.
+- **Key prompt(s):** *"Add PostgreSQL production Prisma schema, fail-fast validateEnv(), DB-checked GET /health (200/503), pino JSON request logging with X-Request-Id, and Render/Vercel deploy blueprints."*
+- **What the agent did:** Created `schema.postgresql.prisma`, `server/src/lib/env.ts`, `server/src/lib/logger.ts`, `render.yaml`, `client/vercel.json`, `client/src/lib/api-base.ts`, `server/tests/health-logging.test.ts`, `docs/runbook.md`, `docs/postmortem-drill.md`, and `docs/demo-day-slides.md`.
+- **What I checked:** Verified `npm test` (`41/41`), `npm run test:e2e` (`3/3`), and GitHub Actions CI (`test` + Semgrep `security`) all pass green, and confirmed Pino redacts `authorization` and `password` fields.
+- **What was wrong / what I changed:** Kept SQLite `schema.prisma` for local/CI tests alongside `schema.postgresql.prisma` for Render so zero CI tests broke when adding PostgreSQL production support.
+- **What I learned:** A real DB-backed `/health` endpoint plus `requestId`-correlated JSON logs cut incident diagnosis time from guesswork down to minutes.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

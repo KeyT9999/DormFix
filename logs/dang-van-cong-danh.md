@@ -42,6 +42,14 @@
 - **What was wrong / what I changed:** Confirmed the first guess on Bug Hunt #5 (`Object.assign({}, DEFAULT_TASK)`) still leaked shared `tags[]` and documented that incomplete guess honestly in `docs/bug-hunt.md`.
 - **What I learned:** Shallow object copies still share nested array references — always write a regression test that mutates two records in sequence.
 
+### 2026-12-03 – Lab 09: Frontend `VITE_API_URL` Wiring & Deployment Blueprints
+- **Goal:** Decouple frontend API calls from localhost Vite proxy using `VITE_API_URL` for Vercel while preserving zero-config local development, and prepare `render.yaml` / `client/vercel.json`.
+- **Key prompt(s):** *"Add client/src/lib/api-base.ts reading import.meta.env.VITE_API_URL (stripping trailing slashes) and wire all fetch calls in client/src/api/."*
+- **What the agent did:** Added `api-base.ts`, `vite-env.d.ts`, `client/vercel.json`, `render.yaml`, and updated `requests-api.ts`, `auth-api.ts`, and `comments-api.ts`.
+- **What I checked:** Verified `npm run build` compiles cleanly for both workspaces and Playwright E2E still runs seamlessly with empty `VITE_API_URL` via Vite proxy.
+- **What was wrong / what I changed:** Stripped trailing slashes from `VITE_API_URL` inside `api-base.ts` so misconfigured Vercel env vars (`https://api.onrender.com/`) never generate broken `//api/requests` URLs.
+- **What I learned:** Separating build-time `VITE_API_URL` and runtime `CLIENT_ORIGIN` prevents hard-coded localhost URLs from breaking production deployments.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

@@ -1,6 +1,6 @@
 # DormFix
 
-A full-stack dormitory maintenance request tracker built for **Course 4 – The Modern AI Software Developer** (M1: Spec & Scaffold). Students can submit, view, edit, filter, and delete room-maintenance requests backed by SQLite via Prisma ORM.
+A full-stack dormitory maintenance request tracker built for **Course 4 – The Modern AI Software Developer** (M3: Release Candidate). Students and dorm staff can submit, auto-triage, filter, comment on, and track room-maintenance requests backed by Prisma ORM (PostgreSQL in production, SQLite locally).
 
 ## Tech Stack
 - **Frontend (`client/`):** React 19, Vite, TypeScript, plain CSS
@@ -56,18 +56,31 @@ A full-stack dormitory maintenance request tracker built for **Course 4 – The 
 | `npm test` | Runs automated REST CRUD tests against the Express + SQLite API |
 | `npm run db:migrate` | Applies Prisma schema migrations in `server/` and regenerates Prisma Client |
 
-## REST API (`Request` CRUD)
+## Live Deployment (M3 – Render + Vercel + PostgreSQL)
+- **Frontend (Vercel):** `https://<your-vercel-app>.vercel.app` *(import `client/` on Vercel and set `VITE_API_URL`)*
+- **Backend (Render):** `https://<your-render-service>.onrender.com` *(deploy via root `render.yaml` blueprint)*
+- **Health Check:** `GET https://<your-render-service>.onrender.com/health`
+- **Operations & Demo Docs:** [docs/runbook.md](docs/runbook.md) · [docs/postmortem-drill.md](docs/postmortem-drill.md) · [docs/security-report.md](docs/security-report.md) · [docs/demo-day.pdf](docs/demo-day.pdf)
 
-All validation errors return HTTP `400` with `{ "error": "<message>" }`. Missing records return HTTP `404` with `{ "error": "Request not found" }`.
+## REST API
+
+All validation errors return HTTP `400` with `{ "error": "<message>" }`. Missing records return HTTP `404`. Unhandled errors return HTTP `500` with `{ "error": "Internal error", "requestId": "..." }`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/health` | Server health check (`{ "status": "ok" }`) |
-| `GET` | `/api/requests` | List all requests (optional query: `?status=open\|in_progress\|resolved`) |
+| `GET` | `/health`, `/api/health` | Production health check verifying DB connectivity (`200` / `503`) |
+| `POST` | `/api/auth/register` | Register a student account (staff requires `STAFF_INVITE_CODE`) |
+| `POST` | `/api/auth/login` | Sign in and receive a signed Bearer token |
+| `GET` | `/api/auth/me` | Return current authenticated user profile |
+| `GET` | `/api/requests` | List/filter requests (`?status=`, `?category=`, `?q=`) |
+| `GET` | `/api/requests/summary` | Global KPI counts (`open`, `inProgress`, `resolved`, `urgent`, `total`) |
+| `POST` | `/api/requests/triage` | AI-assisted category & priority suggestion (`US-05`, auth required) |
 | `GET` | `/api/requests/:id` | Get a single request by numeric ID |
-| `POST` | `/api/requests` | Create a new request (validated with Zod) |
-| `PUT` | `/api/requests/:id` | Update one or more fields on an existing request |
-| `DELETE` | `/api/requests/:id` | Delete a request (`204 No Content`) |
+| `POST` | `/api/requests` | Create a new request (auth required, validated with Zod) |
+| `PUT` | `/api/requests/:id` | Update a request (owner or Dorm Staff only, else `403`) |
+| `DELETE` | `/api/requests/:id` | Delete a request (owner or Dorm Staff only, else `403`, `204 No Content`) |
+| `GET` | `/api/requests/:id/comments` | List technician notes in chronological order (`US-04`) |
+| `POST` | `/api/requests/:id/comments` | Dorm Staff posts technician note & optional status update (`US-04`) |
 
 ### Example `POST /api/requests` Body
 ```json

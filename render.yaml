@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: dormfix-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run db:generate:pg --workspace=server && npm run build --workspace=server && npm run db:push:pg --workspace=server
+    startCommand: npm run start --workspace=server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: STAFF_INVITE_CODE
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
