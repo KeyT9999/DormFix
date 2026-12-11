@@ -231,9 +231,23 @@ export function RequestForm({
       </div>
 
       {!isAuthenticated ? (
-        <p className="empty-state">
-          Sign in or register above to submit or edit maintenance requests.
-        </p>
+        <div className="request-guest-gate">
+          <span className="request-guest-icon" aria-hidden="true">
+            ↗
+          </span>
+          <h3>Make your request visible</h3>
+          <p>
+            Sign in or register above to report a repair and keep updates tied to your account.
+          </p>
+          <div className="request-guest-actions">
+            <a className="btn btn-primary btn-sm" href="/register">
+              Create account
+            </a>
+            <a className="btn-link" href="/login">
+              Sign in
+            </a>
+          </div>
+        </div>
       ) : (
       <form className="request-form" onSubmit={handleSubmit} noValidate>
         <div className="field">
