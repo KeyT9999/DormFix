@@ -9,6 +9,11 @@
   --color-primary-soft: #eff6ff;
   --color-accent: #0f766e;
   --color-accent-soft: #f0fdfa;
+  --color-brand-ink: #14343b;
+  --color-brand-ink-soft: #1d4650;
+  --color-brand-mint: #c4eadb;
+  --color-brand-cream: #f3f7f4;
+  --color-brand-line: rgba(255, 255, 255, 0.18);
 
   /* Neutral greys (WCAG AA compliant contrast on white/surface) */
   --neutral-50: #f8fafc;
@@ -21,7 +26,7 @@
   --color-white: #ffffff;
 
   /* Semantic surfaces & states */
-  --color-bg: var(--neutral-50);
+  --color-bg: #f5f8f6;
   --color-surface: var(--color-white);
   --color-surface-subtle: var(--neutral-100);
   --color-border: var(--neutral-200);

@@ -12,11 +12,11 @@ import {
   suggestTriage,
   updateRequest,
 } from '../api/requests-api';
-import { AuthPanel } from '../components/AuthPanel';
+import { AppHeader } from '../components/AppHeader';
 import { DashboardHero } from '../components/DashboardHero';
 import { RequestCard } from '../components/RequestCard';
 import { RequestForm } from '../components/RequestForm';
-import type { AuthResponse, AuthUser } from '../types/auth';
+import type { AuthUser } from '../types/auth';
 import {
   SearchFilterBar,
   type CategoryFilter,
@@ -65,13 +65,6 @@ export function RequestsPage() {
         setCurrentUser(null);
       });
   }, []);
-
-  function handleAuthenticated(result: AuthResponse) {
-    setStoredToken(result.token);
-    setCurrentUser(result.user);
-    setFormError(null);
-    setListError(null);
-  }
 
   function handleSignOut() {
     setStoredToken(null);
@@ -210,13 +203,8 @@ export function RequestsPage() {
         Skip to maintenance board
       </a>
 
+      <AppHeader currentUser={currentUser} onSignOut={handleSignOut} />
       <DashboardHero summary={summary} />
-
-      <AuthPanel
-        currentUser={currentUser}
-        onAuthenticated={handleAuthenticated}
-        onSignOut={handleSignOut}
-      />
 
       <main id="main-content" className="layout-grid">
         <RequestForm
