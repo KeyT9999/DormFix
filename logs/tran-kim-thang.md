@@ -53,4 +53,11 @@
 ---
 
 ## Final reflection (Session 10, ~1 page)
-*(To be completed in Session 10.)*
+
+> **Draft for the log owner to review and personalize before submission.** This draft is based on the work recorded above.
+
+Across this project, my work shifted from building core authentication and AI triage to taking responsibility for security and operations. The biggest change in how I use coding agents is that I now give them a bounded task and a clear way to check the result. During US-02, planning helped surface the risk of a hard-coded fallback secret before it entered the implementation. Later, the read-only reviewer caught real regex collisions and an async race in triage. I did not accept the review output blindly: I traced both findings to the code, fixed the behavior, and added regression tests.
+
+I also learned that a green feature test is not enough to operate a service. The health endpoint and request IDs made the database incident drill much easier to diagnose than guessing from the UI. Keeping SQLite for local tests while preparing a separate PostgreSQL production schema helped us make that deployment change without destabilizing the test setup. The main thing I would do earlier next time is verify the hosting and environment configuration before Demo Day week. Our repository has deployment instructions and a runbook, but the public URLs still need to be recorded and checked. For the next project, I want to keep the least-privilege review workflow and add a small real-user pilot before treating our assumptions as validated.
+
+Over the next three to five years, I expect coding agents to handle more routine implementation and maintenance, while engineers remain accountable for choosing the right behavior, controlling access, and proving that changes work in production. The skills I want to keep strengthening are threat modeling, system design, evidence-based debugging, and explaining tradeoffs to teammates. In this course I would keep the test-first exercises, security review, and incident drill because each made an abstract risk concrete. I would start deployment work earlier so the final demo is about the product rather than missing environment setup.

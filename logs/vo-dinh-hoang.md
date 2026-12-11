@@ -53,4 +53,13 @@
 ---
 
 ## Final reflection (Session 10, ~1 page)
-*(To be completed in Session 10.)*
+
+> **Draft for the log owner to review and personalize before submission.** This draft is based on the work recorded above.
+
+My role moved from product and specification work to QA and testing, which changed how I think about acceptance criteria. Early on, I learned to keep the scope small and make the expected behavior explicit. Later, I saw that a test can look convincing by its title and still fail to exercise the user action it claims to cover. In the duplicate-warning work, I replaced a weak test that only passed a callback with one that actually submitted the form and checked that submission remained available. That made the test useful evidence rather than just a green result.
+
+The AI triage feature also reinforced that an AI suggestion must never block the user's core task. If the model is unavailable, the student still needs to submit a repair request manually. I used tests around both success and failure paths, and the health-check work showed me how dependency injection can make production failure states reproducible in a test environment.
+
+If I worked on this again, I would bring dorm residents into the review earlier, especially for mobile wording and room formats. Automated tests helped us catch regressions, but they cannot tell us whether residents understand the status language or whether a warning feels helpful. Before calling this production-ready, we still need to verify the deployed URL and collect feedback from actual users. I want my next QA plan to include both strong behavior tests and a short usability session.
+
+I expect agents to take on more of the routine test and implementation work over the next few years, so engineers will need to spend more time defining good acceptance criteria and deciding whether the evidence really supports a release. Clear writing, product judgment, accessibility awareness, and the ability to challenge a weak test will matter more than producing code quickly. I would keep the course's practical feedback and test-gap exercises. I would change the schedule to include at least one small user session before the final week, so our product decisions can be checked with residents rather than inferred only from our own experience.

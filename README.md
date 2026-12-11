@@ -56,11 +56,18 @@ A full-stack dormitory maintenance request tracker built for **Course 4 – The 
 | `npm test` | Runs automated REST CRUD tests against the Express + SQLite API |
 | `npm run db:migrate` | Applies Prisma schema migrations in `server/` and regenerates Prisma Client |
 
-## Live Deployment (M3 – Render + Vercel + PostgreSQL)
-- **Frontend (Vercel):** `https://<your-vercel-app>.vercel.app` *(import `client/` on Vercel and set `VITE_API_URL`)*
-- **Backend (Render):** `https://<your-render-service>.onrender.com` *(deploy via root `render.yaml` blueprint)*
-- **Health Check:** `GET https://<your-render-service>.onrender.com/health`
-- **Operations & Demo Docs:** [docs/runbook.md](docs/runbook.md) · [docs/postmortem-drill.md](docs/postmortem-drill.md) · [docs/security-report.md](docs/security-report.md) · [docs/demo-day.pdf](docs/demo-day.pdf)
+## Live Deployment (M4)
+- **Frontend (Vercel):** Not recorded or verified in this repository. Deploy `client/` and add the production URL here.
+- **Backend (Render):** Not recorded or verified in this repository. Deploy from the root `render.yaml` blueprint and add the service URL here.
+- **Health Check:** After deployment, verify `GET /health` on the backend URL returns HTTP `200` and `"db": "ok"`.
+- **Operations Docs:** [docs/runbook.md](docs/runbook.md) · [docs/postmortem-drill.md](docs/postmortem-drill.md) · [docs/security-report.md](docs/security-report.md)
+
+## M4 Submission
+- **Final report:** [docs/final-report.md](docs/final-report.md)
+- **Demo Day slides:** [docs/demo-day.pdf](docs/demo-day.pdf) · [speaker run-sheet](docs/demo-day-slides.md)
+- **AI Engineering Logs:** [Trần Kim Thắng](logs/tran-kim-thang.md) · [Võ Đình Hoàng](logs/vo-dinh-hoang.md) · [Đặng Văn Công Danh](logs/dang-van-cong-danh.md) · [Phan Thanh Tài](logs/phan-thanh-tai.md)
+- **Peer evaluation:** Submit individually through the LMS.
+- **Final checklist:** [docs/session10-handoff.md](docs/session10-handoff.md)
 
 ## REST API
 
