@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { Link } from 'react-router';
 import {
   CATEGORY_OPTIONS,
   PRIORITY_OPTIONS,
@@ -239,12 +238,12 @@ export function RequestForm({
           <h3>Make your request visible</h3>
           <p>Sign in to report a repair and keep updates tied to your account.</p>
           <div className="request-guest-actions">
-            <Link className="btn btn-primary btn-sm" to="/register">
+            <a className="btn btn-primary btn-sm" href="/register">
               Create account
-            </Link>
-            <Link className="btn-link" to="/login">
+            </a>
+            <a className="btn-link" href="/login">
               Sign in
-            </Link>
+            </a>
           </div>
         </div>
       ) : (
