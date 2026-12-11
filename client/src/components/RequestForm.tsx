@@ -236,7 +236,9 @@ export function RequestForm({
             ↗
           </span>
           <h3>Make your request visible</h3>
-          <p>Sign in to report a repair and keep updates tied to your account.</p>
+          <p>
+            Sign in or register above to report a repair and keep updates tied to your account.
+          </p>
           <div className="request-guest-actions">
             <a className="btn btn-primary btn-sm" href="/register">
               Create account
