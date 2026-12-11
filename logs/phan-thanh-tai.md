@@ -53,4 +53,13 @@
 ---
 
 ## Final reflection (Session 10, ~1 page)
-*(To be completed in Session 10.)*
+
+> **Draft for the log owner to review and personalize before submission.** This draft is based on the work recorded above.
+
+My responsibilities shifted from security and DevOps to product and specification work. Across both roles, I learned that the best agent output depends on the quality of the boundaries around it. The project commands and read-only reviewer helped repeat safe workflows, while the security work made us check server-side authorization, external URLs, logs, and prompt-injection risks instead of assuming the model would handle them correctly.
+
+One useful human-review example was room-code normalization. The warning handled the standard `A-304` form, but students may type `A 304`. That detail is small in code and important in the dorm context; an automated review focused on the diff did not supply that user knowledge. Writing the runbook and postmortem also changed how I think about operations. We used `/health`, request IDs, and sanitized logs to identify a database configuration problem during the drill, and then recorded concrete recovery steps rather than blaming a person.
+
+The next improvement I would make is to validate the product with real residents and staff before deciding on notifications or photo uploads. The current project records the team's observations and test evidence, but it does not include a user study or verified production URL. For a future project, I would combine the structured spec and automated checks with early user feedback, and I would schedule deployment verification before the final demo week.
+
+I expect AI agents to make routine coding and documentation faster, but to increase the value of engineers who can judge trust boundaries, ask users the right questions, and investigate production failures calmly. The skills I want to carry forward are security reasoning, clear product language, and turning incident evidence into useful operational steps. I would keep the prompt-injection and incident-drill exercises because they made it clear that agent output and external text are both untrusted inputs. I would add a short, earlier validation session with actual dorm residents and staff so we can test whether the problem and proposed workflow match their experience.

@@ -53,4 +53,13 @@
 ---
 
 ## Final reflection (Session 10, ~1 page)
-*(To be completed in Session 10.)*
+
+> **Draft for the log owner to review and personalize before submission.** This draft is based on the work recorded above.
+
+I started as QA/Test lead and later took on the Tech lead role. Building search and filters taught me to test the whole state transition, not only the API response. A request can be correct on the server while the filtered list shown to a resident is stale after an update. The later KPI and duplicate-warning work made the same point from another angle: global counts and duplicate checks need to use the right data set regardless of the current filter. The review found that coupling, and we changed the frontend flow and the summary query based on that evidence.
+
+Working with agents was most effective when I supplied a concrete acceptance criterion and then inspected the diff and tests myself. The test-first bug hunt also showed why reproducing a symptom before changing the code matters; my first shallow-copy fix did not isolate nested arrays, so the regression test exposed the remaining defect. I learned to treat an agent's proposed fix as a hypothesis to verify.
+
+For another iteration, I would make the production environment part of the delivery plan earlier. We prepared configuration, health checks, and operational documents, but the repository still lacks verified public URLs and a real app screenshot. The next step should be a small phone-based pilot with dorm residents and staff, then use their feedback to refine search, room-code normalization, and the status workflow before adding larger features.
+
+As agents become able to produce more code and tests, I think the engineer's job will shift toward setting constraints, choosing useful test cases, and finding the interactions that automated checks miss. In three to five years, review quality and debugging from evidence will be as important as implementation speed. I would keep the bug-hunt and review-comparison work because it showed how a shallow fix or weak assertion can appear successful. I would give teams a little more time to test the finished product with real users and on a deployed phone-sized view, since that is where our remaining uncertainty is.
